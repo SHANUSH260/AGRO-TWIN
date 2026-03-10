@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AgroTwin AI — Smart Farming Platform</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&family=Noto+Sans+Tamil:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#060d06;--bg2:#0d1f0d;--bg3:#0a1a0a;
+  --border:#1a2e1a;--border2:#2d5a2d;
+  --green:#4ade80;--green2:#86efac;--green3:#166534;--green4:#15803d;
+  --text:#e8f5e9;--muted:#4a6b4a;--dimmed:#2d4a2d;
+  --yellow:#fbbf24;--red:#f87171;--blue:#60a5fa;--purple:#a78bfa;
+  --transition: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden}
+
+/* ── CUSTOM CURSOR ── */
+#cursor{position:fixed;width:12px;height:12px;background:var(--green);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:transform .1s,width .3s,height .3s,opacity .3s;mix-blend-mode:screen}
+#cursor-ring{position:fixed;width:36px;height:36px;border:1px solid rgba(74,222,128,.4);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:left .12s ease,top .12s ease,width .3s,height .3s,border-color .3s}
+body:hover #cursor{opacity:1}
+@media(max-width:700px){#cursor,#cursor-ring{display:none}body{cursor:auto}}
+
+/* ── PAGE SYSTEM ── */
+.page{display:none;min-height:100vh;padding:72px 0 80px;opacity:1}
+.page.active{display:block}
+.page.page-enter{animation:pageEnter .5s cubic-bezier(.22,1,.36,1) forwards}
+#landing.active{padding:0}
+@keyframes pageEnter{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── NAV ── */
+nav{position:fixed;top:0;left:0;right:0;z-index:500;height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--border);backdrop-filter:blur(16px);background:rgba(6,13,6,.88);transition:box-shadow .3s}
+nav.scrolled{box-shadow:0 4px 40px rgba(0,0,0,.5)}
+.nav-logo{display:flex;align-items:center;gap:10px;cursor:pointer;font-family:'Playfair Display',serif;font-size:17px;font-weight:700;transition:opacity .2s}
+.nav-logo:hover{opacity:.8}
+.nav-logo-dot{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--green),var(--green3));display:flex;align-items:center;justify-content:center;font-size:14px;animation:rotateDot 8s linear infinite}
+@keyframes rotateDot{0%{box-shadow:0 0 0 0 rgba(74,222,128,0)}50%{box-shadow:0 0 12px 3px rgba(74,222,128,.3)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+.nav-logo span{color:var(--green)}
+.nav-links{display:flex;gap:2px}
+.nav-btn{background:none;border:1px solid transparent;color:var(--muted);padding:7px 10px;border-radius:10px;cursor:pointer;font-size:12px;font-family:'DM Sans',sans-serif;display:flex;align-items:center;gap:5px;transition:all .25s;position:relative;overflow:hidden}
+.nav-btn::before{content:'';position:absolute;inset:0;background:var(--green3);transform:scaleX(0);transform-origin:left;transition:transform .25s;border-radius:9px;opacity:.15}
+.nav-btn:hover::before{transform:scaleX(1)}
+.nav-btn:hover{color:var(--green);border-color:var(--border)}
+.nav-btn.active{background:var(--bg2);color:var(--green);border-color:#1a4a1a}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:statusPulse 2s ease-in-out infinite}
+@keyframes statusPulse{0%,100%{box-shadow:0 0 0 0 rgba(74,222,128,.6)}50%{box-shadow:0 0 0 6px rgba(74,222,128,0)}}
+
+/* ── LANG SWITCHER ── */
+.lang-btn{background:var(--bg2);border:1px solid var(--border);color:var(--muted);padding:6px 12px;border-radius:20px;cursor:pointer;font-size:11px;font-weight:600;font-family:'DM Sans',sans-serif;transition:all .2s;white-space:nowrap;display:flex;align-items:center;gap:5px}
+.lang-btn:hover{border-color:var(--green);color:var(--green)}
+.lang-dropdown{position:absolute;top:calc(100% + 8px);right:0;background:var(--bg2);border:1px solid var(--border);border-radius:14px;overflow:hidden;z-index:600;min-width:140px;box-shadow:0 20px 60px rgba(0,0,0,.5);animation:dropIn .2s var(--transition)}
+@keyframes dropIn{from{opacity:0;transform:translateY(-8px) scale(.95)}to{opacity:1;transform:translateY(0) scale(1)}}
+.lang-option{display:flex;align-items:center;gap:10px;padding:11px 16px;cursor:pointer;font-size:13px;transition:background .15s}
+.lang-option:hover{background:var(--bg3)}
+.lang-option.sel{color:var(--green)}
+
+/* ── BOTTOM NAV mobile ── */
+.bottom-nav{display:none;position:fixed;bottom:0;left:0;right:0;z-index:500;background:rgba(6,13,6,.95);border-top:1px solid var(--border);backdrop-filter:blur(12px)}
+.bottom-nav-inner{display:flex}
+.bnav-btn{flex:1;background:none;border:none;color:var(--dimmed);padding:8px 4px 6px;cursor:pointer;font-size:10px;font-family:'DM Sans',sans-serif;display:flex;flex-direction:column;align-items:center;gap:3px;transition:all .2s;position:relative}
+.bnav-btn .icon{font-size:20px;transition:transform .3s var(--transition)}
+.bnav-btn.active{color:var(--green)}
+.bnav-btn.active .icon{transform:translateY(-3px) scale(1.15)}
+.bnav-btn::after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:0;height:2px;background:var(--green);border-radius:1px;transition:width .3s}
+.bnav-btn.active::after{width:60%}
+@media(max-width:700px){.nav-links{display:none}.bottom-nav{display:block}}
+
+/* ── UTILS ── */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:18px;padding:18px;transition:border-color .25s,transform .25s,box-shadow .25s}
+.card:hover{border-color:var(--border2);transform:translateY(-2px);box-shadow:0 8px 40px rgba(0,0,0,.3)}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:600;border:1px solid}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 22px;border-radius:14px;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;transition:all .3s;position:relative;overflow:hidden}
+.btn::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,.1);transform:translateX(-100%);transition:transform .3s}
+.btn:hover::after{transform:translateX(100%)}
+.btn-primary{background:var(--green3);color:#fff}.btn-primary:hover{background:var(--green4);transform:translateY(-2px);box-shadow:0 8px 24px rgba(22,101,52,.5)}
+.btn-primary:active{transform:translateY(0)}
+.btn-outline{background:var(--bg2);color:var(--green2);border:1px solid var(--border)}.btn-outline:hover{border-color:var(--green);transform:translateY(-2px)}
+.btn-sm{padding:8px 14px;font-size:12px;border-radius:10px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:600px){.grid-4{grid-template-columns:1fr 1fr}.grid-3{grid-template-columns:1fr 1fr}}
+.container{max-width:900px;margin:0 auto;padding:20px 16px}
+.section-title{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:14px}
+.prog-bar{height:6px;background:var(--bg);border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;border-radius:3px;transition:width 1.4s cubic-bezier(.4,0,.2,1)}
+input,select{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px 16px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;width:100%;outline:none;transition:border .2s,box-shadow .2s}
+input:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(74,222,128,.1)}
+select option{background:var(--bg)}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.field-group{display:flex;flex-direction:column;gap:4px}
+.serif{font-family:'Playfair Display',serif}
+
+/* ── ANIMATIONS ── */
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@keyframes floatSlow{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-8px) rotate(3deg)}}
+@keyframes pulseGlow{0%,100%{box-shadow:0 0 0 0 rgba(74,222,128,.5)}50%{box-shadow:0 0 0 10px rgba(74,222,128,0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes spinSlow{to{transform:rotate(360deg)}}
+@keyframes fadeSlideUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeSlideIn{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:translateX(0)}}
+@keyframes grain{0%,100%{transform:translate(0,0)}25%{transform:translate(-1%,2%)}50%{transform:translate(2%,-1%)}75%{transform:translate(-2%,1%)}}
+@keyframes shimmer{0%{background-position:-400px 0}100%{background-position:400px 0}}
+@keyframes countUp{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
+@keyframes borderGlow{0%,100%{border-color:var(--border)}50%{border-color:var(--green)}}
+@keyframes scanLine{0%{top:-10%}100%{top:110%}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+@keyframes wave{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+@keyframes ripple{0%{transform:scale(0);opacity:.6}100%{transform:scale(4);opacity:0}}
+@keyframes typewriter{from{width:0}to{width:100%}}
+@keyframes orbit{0%{transform:rotate(0deg) translateX(120px) rotate(0deg)}100%{transform:rotate(360deg) translateX(120px) rotate(-360deg)}}
+@keyframes orbitReverse{0%{transform:rotate(0deg) translateX(80px) rotate(0deg)}100%{transform:rotate(-360deg) translateX(80px) rotate(360deg)}}
+@keyframes particleFall{0%{transform:translateY(-100vh) translateX(0);opacity:1}100%{transform:translateY(100vh) translateX(30px);opacity:0}}
+@keyframes dash{to{stroke-dashoffset:0}}
+@keyframes glow{0%,100%{text-shadow:0 0 10px rgba(74,222,128,0)}50%{text-shadow:0 0 20px rgba(74,222,128,.5),0 0 40px rgba(74,222,128,.2)}}
+@keyframes cardFlip{0%{transform:rotateY(90deg);opacity:0}100%{transform:rotateY(0);opacity:1}}
+@keyframes slideRight{from{transform:translateX(-30px);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes pulse2{0%,100%{opacity:1}50%{opacity:.4}}
+
+.anim-float{animation:float 3.5s ease-in-out infinite}
+.anim-float-slow{animation:floatSlow 5s ease-in-out infinite}
+.anim-spin{animation:spin 1s linear infinite}
+.anim-spin-slow{animation:spinSlow 20s linear infinite}
+.anim-pulse{animation:pulseGlow 2s infinite}
+.anim-glow{animation:glow 3s ease-in-out infinite}
+
+/* ── GRAIN OVERLAY ── */
+.grain-overlay{position:fixed;top:-50%;left:-50%;width:200%;height:200%;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");animation:grain .5s steps(1) infinite;pointer-events:none;z-index:9990;opacity:.5}
+
+/* ── PARTICLE CANVAS ── */
+#particleCanvas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:1;opacity:.4}
+
+/* ════════════════════════════════
+   LANDING PAGE
+════════════════════════════════ */
+#landing{background:var(--bg)}
+.land-nav{position:fixed;top:0;left:0;right:0;z-index:600;display:flex;align-items:center;justify-content:space-between;padding:16px 28px;border-bottom:1px solid rgba(26,46,26,.6);backdrop-filter:blur(16px);background:rgba(6,13,6,.85)}
+.hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:80px 20px 40px;position:relative;overflow:hidden}
+.hero-bg-grid{position:absolute;inset:0;background-image:repeating-linear-gradient(0deg,transparent,transparent 39px,rgba(26,46,26,.2) 39px,rgba(26,46,26,.2) 40px),repeating-linear-gradient(90deg,transparent,transparent 39px,rgba(26,46,26,.2) 39px,rgba(26,46,26,.2) 40px);animation:gridFloat 20s ease-in-out infinite}
+@keyframes gridFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-20px)}}
+.hero-glow{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:700px;height:700px;border-radius:50%;background:radial-gradient(circle,rgba(22,101,52,.2) 0%,transparent 70%);animation:glowPulse 4s ease-in-out infinite;pointer-events:none}
+@keyframes glowPulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.15)}}
+.hero-ring{position:absolute;top:50%;left:50%;border:1px solid rgba(74,222,128,.07);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+.hero-h1{font-family:'Playfair Display',serif;font-size:clamp(48px,9vw,94px);font-weight:900;line-height:1;margin-bottom:20px;overflow:hidden}
+.hero-h1 .line1{display:block;animation:fadeSlideUp .8s ease forwards}
+.hero-h1 .line2{display:block;background:linear-gradient(135deg,#4ade80,#86efac,#22c55e,#4ade80);background-size:200%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:fadeSlideUp .8s .15s ease both,gradientShift 3s ease-in-out infinite}
+@keyframes gradientShift{0%,100%{background-position:0%}50%{background-position:100%}}
+.hero-sub{font-size:clamp(14px,2.2vw,18px);color:var(--muted);max-width:560px;line-height:1.8;margin-bottom:36px;font-weight:300;animation:fadeSlideUp .8s .3s ease both}
+.hero-sub strong{color:var(--green2);font-weight:500}
+.hero-btns{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;animation:fadeSlideUp .8s .45s ease both}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(13,31,13,.8);border:1px solid rgba(26,46,26,.8);border-radius:99px;padding:6px 16px;font-size:11px;color:var(--green2);letter-spacing:.08em;text-transform:uppercase;margin-bottom:28px;animation:fadeSlideUp .8s ease both;backdrop-filter:blur(4px)}
+.orb{position:absolute;border-radius:50%;background:var(--green);pointer-events:none}
+/* orbit decorations */
+.orbit-wrap{position:absolute;top:50%;left:50%;width:0;height:0}
+.orbit-item{position:absolute;font-size:22px;animation:orbit 12s linear infinite}
+.orbit-item:nth-child(2){animation:orbitReverse 8s linear infinite;font-size:16px}
+.orbit-item:nth-child(3){animation:orbit 18s linear infinite 4s;font-size:14px}
+/* typewriter */
+.typewriter{display:inline-block;overflow:hidden;white-space:nowrap;border-right:2px solid var(--green);animation:typewriter 2.5s steps(20,end) 1s both,blink .7s step-end infinite 3.5s;max-width:100%}
+/* stats */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:32px 0;max-width:900px;margin:0 auto}
+.stat-item{text-align:center;padding:10px;border-right:1px solid var(--border);transition:transform .3s}
+.stat-item:last-child{border-right:none}
+.stat-item:hover{transform:scale(1.05)}
+.stat-val{font-family:'Playfair Display',serif;font-size:40px;font-weight:900;color:var(--green);display:block;animation:countUp .6s ease both}
+.stat-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-top:4px}
+/* feature cards */
+.features-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:40px 20px;max-width:900px;margin:0 auto}
+.feat-card{background:var(--bg2);border:1px solid var(--border);border-radius:20px;padding:24px;transition:all .35s var(--transition);cursor:default;position:relative;overflow:hidden}
+.feat-card::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 30% 30%,rgba(74,222,128,.05),transparent 60%);opacity:0;transition:opacity .3s}
+.feat-card:hover{border-color:var(--green);transform:translateY(-6px) scale(1.02);box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.feat-card:hover::before{opacity:1}
+.feat-icon{font-size:32px;margin-bottom:14px;display:block;transition:transform .3s var(--transition)}
+.feat-card:hover .feat-icon{transform:scale(1.2) rotate(-5deg)}
+.feat-title{font-family:'Playfair Display',serif;font-size:16px;font-weight:700;margin-bottom:8px}
+.feat-desc{font-size:13px;color:var(--muted);line-height:1.7}
+.land-cta{padding:60px 20px;text-align:center;position:relative}
+.land-footer{border-top:1px solid var(--border);padding:20px;text-align:center;font-size:12px;color:var(--dimmed)}
+@media(max-width:600px){.stats-row{grid-template-columns:1fr 1fr}.features-grid{grid-template-columns:1fr 1fr}.stat-item:nth-child(2){border-right:none}}
+
+/* ════════════════════════════════
+   DASHBOARD
+════════════════════════════════ */
+.alert-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;font-size:13px;border:1px solid;animation:slideRight .4s ease both;position:relative;overflow:hidden}
+.alert-bar::after{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:2px}
+.alert-warn{background:#1c150080;border-color:#3d2e00;color:var(--yellow)}.alert-warn::after{background:var(--yellow)}
+.alert-info{background:#0d1f2e80;border-color:#1a3a5c;color:var(--blue)}.alert-info::after{background:var(--blue)}
+.alert-ok{background:#0d2e0d80;border-color:#1a4a1a;color:var(--green)}.alert-ok::after{background:var(--green)}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:16px;transition:all .3s var(--transition);animation:fadeSlideUp .5s ease both}
+.stat-card:hover{border-color:var(--green);transform:translateY(-4px) scale(1.02);box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.stat-num{font-size:22px;font-weight:700;margin:6px 0 2px;transition:color .3s}
+.stat-lbl{font-size:11px;color:var(--muted)}
+.weather-card{background:var(--bg2);border:1px solid var(--border);border-radius:18px;padding:18px;animation:fadeSlideUp .5s .1s ease both}
+.forecast-pill{background:var(--bg);border-radius:12px;padding:8px 10px;text-align:center;min-width:44px;transition:all .2s;cursor:default}
+.forecast-pill:hover{background:var(--bg3);transform:translateY(-2px)}
+.qa-btn{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:16px 12px;cursor:pointer;font-family:'DM Sans',sans-serif;display:flex;flex-direction:column;align-items:center;gap:8px;transition:all .3s var(--transition);color:inherit;position:relative;overflow:hidden}
+.qa-btn::before{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%) scaleX(0);width:80%;height:2px;background:var(--green);transition:transform .3s}
+.qa-btn:hover{border-color:var(--green);background:var(--bg2);transform:translateY(-4px)}
+.qa-btn:hover::before{transform:translateX(-50%) scaleX(1)}
+.qa-btn .icon{font-size:26px;transition:transform .3s var(--transition)}
+.qa-btn:hover .icon{transform:scale(1.25) rotate(-5deg)}
+.qa-btn .lbl{font-size:12px;font-weight:500;text-align:center;line-height:1.3}
+/* ripple on click */
+.ripple-container{position:relative;overflow:hidden}
+.ripple{position:absolute;border-radius:50%;background:rgba(74,222,128,.2);animation:ripple .6s ease-out forwards;pointer-events:none}
+
+/* ════════════════════════════════
+   FIELD SETUP
+════════════════════════════════ */
+.step-indicator{display:flex;align-items:center;gap:8px;margin-bottom:28px}
+.step-dot{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;transition:all .4s var(--transition)}
+.step-dot.done{background:var(--green3);color:#fff;transform:scale(1.1)}
+.step-dot.active{background:var(--green3);color:#fff;animation:pulseGlow 1.5s infinite}
+.step-dot.todo{background:var(--bg2);border:1px solid var(--border);color:var(--dimmed)}
+.step-line{height:2px;flex:1;background:var(--border);transition:background .6s,transform .6s;border-radius:1px}
+.step-line.done{background:var(--green3)}
+.map-box{background:var(--bg);border:1px solid var(--border);border-radius:16px;overflow:hidden;transition:border-color .2s}
+.map-box:hover{border-color:var(--border2)}
+.map-visual{height:160px;position:relative;display:flex;align-items:center;justify-content:center;background-image:repeating-linear-gradient(0deg,transparent,transparent 19px,rgba(13,31,13,.4) 19px,rgba(13,31,13,.4) 20px),repeating-linear-gradient(90deg,transparent,transparent 19px,rgba(13,31,13,.4) 19px,rgba(13,31,13,.4) 20px)}
+.loc-preset{font-size:12px;padding:8px 14px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--muted);cursor:pointer;transition:all .25s var(--transition)}
+.loc-preset:hover,.loc-preset.sel{border-color:var(--green);color:var(--green);background:var(--bg2);transform:scale(1.05)}
+
+/* ════════════════════════════════
+   CROP RECOMMENDATION
+════════════════════════════════ */
+.loader-wrap{min-height:60vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+.loader-ring{width:64px;height:64px;border:4px solid var(--border);border-top-color:var(--green);border-radius:50%;animation:spin 1s linear infinite}
+.loader-ring-outer{width:80px;height:80px;border:2px solid rgba(74,222,128,.2);border-bottom-color:var(--green);border-radius:50%;animation:spin 2s linear infinite reverse;position:absolute}
+.crop-card{background:var(--bg2);border:1px solid var(--border);border-radius:20px;overflow:hidden;transition:all .35s var(--transition);animation:cardFlip .6s ease both}
+.crop-card:hover{transform:translateY(-4px);box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.crop-card.top{border-color:var(--green)}
+.crop-top-badge{background:var(--green3);padding:8px 16px;font-size:11px;font-weight:700;color:#fff;display:flex;align-items:center;gap:6px}
+.score-ring circle{transition:stroke-dasharray 1.5s cubic-bezier(.4,0,.2,1) .3s}
+.reasons-list{display:flex;flex-direction:column;gap:6px}
+.reason-item{display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--muted);animation:slideRight .3s ease both}
+.reason-item::before{content:"✓";color:var(--green);flex-shrink:0;margin-top:1px}
+.tip-box{background:#1c150080;border:1px solid rgba(61,46,0,.7);border-radius:12px;padding:12px;font-size:12px;color:var(--yellow);margin-top:10px}
+.pest-box{background:rgba(31,13,13,.8);border:1px solid rgba(61,26,26,.7);border-radius:12px;padding:12px;font-size:12px;color:var(--red);margin-top:8px}
+
+/* ════════════════════════════════
+   DIGITAL TWIN
+════════════════════════════════ */
+.field-vis{height:200px;position:relative;overflow:hidden;border-radius:16px;border:1px solid var(--border);background:var(--bg);background-image:repeating-linear-gradient(0deg,transparent,transparent 19px,rgba(13,31,13,.35) 19px,rgba(13,31,13,.35) 20px),repeating-linear-gradient(90deg,transparent,transparent 19px,rgba(13,31,13,.35) 19px,rgba(13,31,13,.35) 20px)}
+.scan-line{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(74,222,128,.6),transparent);animation:scanLine 3s linear infinite;pointer-events:none}
+.field-ground{position:absolute;bottom:0;left:0;right:0;height:28px;background:var(--bg2);border-top:1px solid var(--border)}
+.field-plant-row{position:absolute;bottom:28px;left:0;right:0;display:flex;justify-content:space-around;align-items:flex-end;padding:0 16px}
+.field-plant{display:flex;flex-direction:column;align-items:center;transition:all .3s}
+.plant-stem{width:2px;background:var(--green3);border-radius:1px;transition:height .5s ease}
+.plant-top{transition:font-size .5s ease}
+.sim-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.speed-btn{width:34px;height:34px;border-radius:9px;border:1px solid var(--border);background:var(--bg);color:var(--muted);cursor:pointer;font-size:12px;font-weight:700;font-family:'DM Sans',sans-serif;transition:all .2s var(--transition)}
+.speed-btn:hover{transform:scale(1.1)}
+.speed-btn.active{background:var(--green3);border-color:var(--green3);color:#fff;box-shadow:0 4px 14px rgba(22,101,52,.4)}
+.stage-timeline{display:flex;justify-content:space-between;overflow-x:auto;gap:4px;padding-bottom:4px}
+.stage-item{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:default;opacity:.35;transition:all .4s}
+.stage-item.past,.stage-item.current{opacity:1}
+.stage-item .s-icon{font-size:18px;transition:transform .4s var(--transition)}
+.stage-item.current .s-icon{transform:scale(1.4);filter:drop-shadow(0 0 6px rgba(74,222,128,.6))}
+.stage-line{height:2px;width:28px;background:var(--border);border-radius:1px;transition:background .4s}
+.stage-item.past .stage-line{background:var(--green3)}
+.stage-item.current .stage-line{background:var(--green);box-shadow:0 0 6px var(--green)}
+.irr-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;border:1px solid var(--border);font-size:13px;background:var(--bg);transition:all .3s}
+.irr-row:hover{border-color:var(--border2)}
+.irr-row.done{border-color:#166534;background:rgba(10,31,10,.6);color:var(--green)}
+.irr-row.active{border-color:#1a3a5c;background:rgba(13,31,46,.6);color:var(--blue);animation:borderGlow 2s ease-in-out infinite}
+input[type=range]{-webkit-appearance:none;appearance:none;height:4px;background:var(--border);border-radius:2px;outline:none;width:100%;cursor:pointer;transition:height .2s}
+input[type=range]:hover{height:6px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;background:var(--green);border-radius:50%;cursor:pointer;box-shadow:0 0 8px rgba(74,222,128,.6);transition:transform .2s}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.3)}
+
+/* ════════════════════════════════
+   DISEASE DETECTION
+════════════════════════════════ */
+.upload-zone{border:2px dashed var(--border);border-radius:18px;padding:40px 20px;text-align:center;cursor:pointer;transition:all .3s;background:var(--bg2);position:relative;overflow:hidden}
+.upload-zone::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(74,222,128,.05),transparent 70%);opacity:0;transition:opacity .3s}
+.upload-zone:hover::before,.upload-zone.drag::before{opacity:1}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--green);background:rgba(13,46,13,.3);transform:scale(1.01)}
+.disease-tab{flex:1;padding:12px;font-size:13px;font-weight:500;border:none;background:none;color:var(--muted);cursor:pointer;font-family:'DM Sans',sans-serif;border-bottom:2px solid transparent;transition:all .25s;position:relative}
+.disease-tab::after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%) scaleX(0);width:80%;height:2px;background:var(--green);transition:transform .25s}
+.disease-tab.active{color:var(--green)}
+.disease-tab.active::after{transform:translateX(-50%) scaleX(1)}
+.demo-sample{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:16px;text-align:center;cursor:pointer;transition:all .3s var(--transition)}
+.demo-sample:hover{border-color:var(--green);transform:translateY(-6px) scale(1.04);box-shadow:0 12px 36px rgba(0,0,0,.4)}
+.treat-item{padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--bg);transition:all .25s}
+.treat-item:hover{border-color:var(--border2)}
+.treat-item.urgent{border-color:#991b1b;background:rgba(31,13,13,.7)}
+.conf-ring-wrap{position:relative;width:70px;height:70px;flex-shrink:0}
+
+/* ════════════════════════════════
+   MARKET INSIGHTS
+════════════════════════════════ */
+.crop-tab{padding:8px 18px;border-radius:99px;border:1px solid var(--border);background:none;color:var(--muted);cursor:pointer;font-size:13px;font-weight:500;font-family:'DM Sans',sans-serif;white-space:nowrap;transition:all .25s var(--transition)}
+.crop-tab:hover{border-color:var(--border2);color:var(--text);transform:scale(1.05)}
+.crop-tab.active{background:var(--green3);border-color:var(--green3);color:#fff;box-shadow:0 4px 20px rgba(22,101,52,.4)}
+.mandi-row{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--bg);cursor:pointer;transition:all .25s var(--transition)}
+.mandi-row:hover{border-color:var(--green);transform:translateX(4px)}
+.insight-item{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:10px;background:var(--bg);border:1px solid var(--border);font-size:13px;color:var(--green2);transition:all .25s;animation:slideRight .4s ease both}
+.insight-item:hover{border-color:var(--border2);transform:translateX(3px)}
+
+/* ════════════════════════════════
+   NOTIFICATION TOAST
+════════════════════════════════ */
+.toast{position:fixed;bottom:100px;right:20px;background:var(--bg2);border:1px solid var(--green);border-radius:14px;padding:12px 18px;font-size:13px;color:var(--green2);z-index:9000;animation:fadeSlideUp .4s ease;box-shadow:0 12px 40px rgba(0,0,0,.4);max-width:280px}
+.toast.hiding{animation:fadeSlideUp .3s ease reverse forwards}
+
+/* ════════════════════════════════
+   SCROLL REVEAL
+════════════════════════════════ */
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .6s ease,transform .6s ease}
+.reveal.visible{opacity:1;transform:translateY(0)}
+.reveal-left{opacity:0;transform:translateX(-24px);transition:opacity .6s ease,transform .6s ease}
+.reveal-left.visible{opacity:1;transform:translateX(0)}
+</style>
+</head>
+<body>
+
+<!-- Custom cursor -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- Particle canvas -->
+<canvas id="particleCanvas"></canvas>
+
+<!-- Grain overlay -->
+<div class="grain-overlay"></div>
+
+<!-- ═══════════ TOP NAV ═══════════ -->
+<nav id="topNav" style="display:none">
+  <div class="nav-logo" onclick="goTo('dashboard')">
+    <div class="nav-logo-dot">🌱</div>
+    AgroTwin <span>AI</span>
+  </div>
+  <div class="nav-links">
+    <button class="nav-btn" data-page="dashboard" onclick="goTo('dashboard')">🏠 <span data-t="nav_dash">Dashboard</span></button>
+    <button class="nav-btn" data-page="field" onclick="goTo('field')">🗺️ <span data-t="nav_field">My Field</span></button>
+    <button class="nav-btn" data-page="crops" onclick="goTo('crops')">🌾 <span data-t="nav_crops">Crop AI</span></button>
+    <button class="nav-btn" data-page="twin" onclick="goTo('twin')">🔬 <span data-t="nav_twin">Digital Twin</span></button>
+    <button class="nav-btn" data-page="disease" onclick="goTo('disease')">🦠 <span data-t="nav_disease">Disease Scan</span></button>
+    <button class="nav-btn" data-page="market" onclick="goTo('market')">📈 <span data-t="nav_market">Market</span></button>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <div class="status-dot"></div>
+    <div style="position:relative">
+      <button class="lang-btn" onclick="toggleLangMenu()" id="langBtn">🌐 <span id="langLabel">EN</span> ▾</button>
+      <div class="lang-dropdown" id="langDropdown" style="display:none">
+        <div class="lang-option sel" onclick="setLang('en')">🇬🇧 <strong>English</strong></div>
+        <div class="lang-option" onclick="setLang('ta')">🇮🇳 <strong>தமிழ்</strong> <span style="color:var(--muted);font-size:11px">Tamil</span></div>
+        <div class="lang-option" onclick="setLang('hi')">🇮🇳 <strong>हिंदी</strong> <span style="color:var(--muted);font-size:11px">Hindi</span></div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- BOTTOM NAV mobile -->
+<nav class="bottom-nav" id="bottomNav" style="display:none">
+  <div class="bottom-nav-inner">
+    <button class="bnav-btn" data-page="dashboard" onclick="goTo('dashboard')"><div class="icon">🏠</div><span data-t="nav_dash">Home</span></button>
+    <button class="bnav-btn" data-page="field" onclick="goTo('field')"><div class="icon">🗺️</div><span data-t="nav_field">Field</span></button>
+    <button class="bnav-btn" data-page="crops" onclick="goTo('crops')"><div class="icon">🌾</div><span data-t="nav_crops">Crop AI</span></button>
+    <button class="bnav-btn" data-page="twin" onclick="goTo('twin')"><div class="icon">🔬</div><span data-t="nav_twin">Twin</span></button>
+    <button class="bnav-btn" data-page="disease" onclick="goTo('disease')"><div class="icon">🦠</div><span data-t="nav_disease">Disease</span></button>
+    <button class="bnav-btn" data-page="market" onclick="goTo('market')"><div class="icon">📈</div><span data-t="nav_market">Market</span></button>
+  </div>
+</nav>
+
+<!-- ════════════════════════════════════════════
+     LANDING PAGE
+════════════════════════════════════════════ -->
+<div id="landing" class="page active">
+  <div class="land-nav">
+    <div style="font-family:'Playfair Display',serif;font-size:18px;font-weight:900;display:flex;align-items:center;gap:10px">
+      <div class="nav-logo-dot">🌱</div>
+      AgroTwin <span style="color:var(--green)">AI</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <!-- Lang switcher on landing -->
+      <div style="position:relative">
+        <button class="lang-btn" onclick="toggleLangMenuLand()" id="langBtnLand">🌐 <span id="langLabelLand">EN</span> ▾</button>
+        <div class="lang-dropdown" id="langDropdownLand" style="display:none">
+          <div class="lang-option sel" onclick="setLang('en')">🇬🇧 <strong>English</strong></div>
+          <div class="lang-option" onclick="setLang('ta')">🇮🇳 <strong>தமிழ்</strong></div>
+          <div class="lang-option" onclick="setLang('hi')">🇮🇳 <strong>हिंदी</strong></div>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="goTo('dashboard')" data-t="land_launch">Launch App →</button>
+    </div>
+  </div>
+
+  <section class="hero">
+    <div class="hero-bg-grid"></div>
+    <div class="hero-glow"></div>
+    <!-- Rings -->
+    <div class="hero-ring" style="width:300px;height:300px;animation:spinSlow 30s linear infinite"></div>
+    <div class="hero-ring" style="width:500px;height:500px;animation:spinSlow 50s linear infinite reverse"></div>
+    <div class="hero-ring" style="width:700px;height:700px;animation:spinSlow 70s linear infinite"></div>
+
+    <!-- Orbiting emojis -->
+    <div class="orbit-wrap" style="display:none" id="orbitWrap">
+      <div class="orbit-item" style="animation-duration:14s">🌾</div>
+      <div class="orbit-item" style="animation-duration:10s;animation-direction:reverse">💧</div>
+      <div class="orbit-item" style="animation-duration:18s;top:30px">☀️</div>
+    </div>
+
+    <!-- Floating orbs -->
+    <div class="orb" style="top:22%;left:8%;width:6px;height:6px;opacity:.7;animation:float 3.5s ease-in-out infinite;box-shadow:0 0 10px var(--green)"></div>
+    <div class="orb" style="top:38%;right:10%;width:10px;height:10px;opacity:.4;animation:float 4.5s ease-in-out infinite 1s"></div>
+    <div class="orb" style="bottom:32%;left:14%;width:5px;height:5px;opacity:.6;animation:float 3s ease-in-out infinite .5s;box-shadow:0 0 8px var(--green)"></div>
+    <div class="orb" style="bottom:22%;right:7%;width:8px;height:8px;opacity:.5;animation:float 5s ease-in-out infinite 2s"></div>
+    <div class="orb" style="top:60%;left:5%;width:4px;height:4px;opacity:.5;animation:float 4s ease-in-out infinite 1.5s"></div>
+
+    <div style="position:relative;z-index:2;max-width:820px">
+      <div class="hero-badge">
+        <div class="status-dot"></div>
+        <span data-t="land_badge">AI-Powered Smart Farming Platform</span>
+      </div>
+
+      <h1 class="hero-h1">
+        <span class="line1" data-t="land_h1a">Farm Smarter.</span>
+        <span class="line2" data-t="land_h1b">Grow Better.</span>
+      </h1>
+
+      <p class="hero-sub">
+        <span data-t="land_sub1">AgroTwin AI creates a</span>
+        <strong data-t="land_sub2"> digital twin of your field</strong>
+        <span data-t="land_sub3"> — simulating soil, weather, and market conditions before you plant a single seed.</span>
+      </p>
+
+      <div class="hero-btns">
+        <button class="btn btn-primary ripple-container" style="font-size:16px;padding:14px 30px;border-radius:18px;animation:pulseGlow 2.5s infinite" onclick="addRipple(event,this);goTo('dashboard')">
+          🌾 <span data-t="land_cta1">Start Your Digital Farm</span>
+        </button>
+        <button class="btn btn-outline" style="font-size:16px;padding:14px 30px;border-radius:18px" onclick="showToast('Demo coming soon! 🎬')">
+          <span data-t="land_demo">Watch Demo ▶</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Stats with count-up -->
+  <div class="stats-row">
+    <div class="stat-item reveal"><div class="stat-val" data-target="94" data-suffix="%">0%</div><div class="stat-label" data-t="stat1">Prediction Accuracy</div></div>
+    <div class="stat-item reveal" style="transition-delay:.1s"><div class="stat-val" data-target-text="3.2×">3.2×</div><div class="stat-label" data-t="stat2">Yield Improvement</div></div>
+    <div class="stat-item reveal" style="transition-delay:.2s"><div class="stat-val" data-target="40" data-suffix="%">0%</div><div class="stat-label" data-t="stat3">Water Saved</div></div>
+    <div class="stat-item reveal" style="transition-delay:.3s"><div class="stat-val" data-target="12000" data-suffix="+" data-format="k">0</div><div class="stat-label" data-t="stat4">Farmers Empowered</div></div>
+  </div>
+
+  <!-- Features -->
+  <div class="features-grid">
+    <div class="feat-card reveal"><div class="feat-icon">🌾</div><div class="feat-title" data-t="feat1t">AI Crop Advisor</div><div class="feat-desc" data-t="feat1d">Top 3 crop strategies based on soil, weather & market data — ranked by profit.</div></div>
+    <div class="feat-card reveal" style="transition-delay:.1s"><div class="feat-icon">🔬</div><div class="feat-title" data-t="feat2t">Digital Twin</div><div class="feat-desc" data-t="feat2d">Simulate your field before planting — watch crops grow day by day, zero risk.</div></div>
+    <div class="feat-card reveal" style="transition-delay:.2s"><div class="feat-icon">🦠</div><div class="feat-title" data-t="feat3t">Disease Scanner</div><div class="feat-desc" data-t="feat3d">Upload a leaf photo, get instant AI diagnosis and treatment recommendations.</div></div>
+    <div class="feat-card reveal" style="transition-delay:.3s"><div class="feat-icon">💧</div><div class="feat-title" data-t="feat4t">Smart Irrigation</div><div class="feat-desc" data-t="feat4d">Know exactly when and how much to water using weather forecasts and soil data.</div></div>
+    <div class="feat-card reveal" style="transition-delay:.4s"><div class="feat-icon">📈</div><div class="feat-title" data-t="feat5t">Market Intelligence</div><div class="feat-desc" data-t="feat5d">AI price predictions to help you sell at the right time for maximum profit.</div></div>
+    <div class="feat-card reveal" style="transition-delay:.5s"><div class="feat-icon">🗣️</div><div class="feat-title" data-t="feat6t">Voice Assistant</div><div class="feat-desc" data-t="feat6d">Ask in Tamil, Hindi or English — get farming answers in seconds.</div></div>
+  </div>
+
+  <!-- CTA -->
+  <div class="land-cta reveal">
+    <h2 class="serif" style="font-size:clamp(26px,5vw,48px);margin-bottom:14px">
+      <span data-t="land_cta_h1">Your field.</span> <span style="color:var(--green)"><span data-t="land_cta_h2">Your data.</span></span> <span data-t="land_cta_h3">Your future.</span>
+    </h2>
+    <p style="color:var(--muted);margin-bottom:28px;font-size:15px" data-t="land_cta_sub">Join thousands of farmers already using AgroTwin AI.</p>
+    <button class="btn btn-primary ripple-container" style="font-size:17px;padding:16px 36px;border-radius:18px" onclick="addRipple(event,this);goTo('dashboard')">
+      🚀 <span data-t="land_cta_btn">Launch AgroTwin AI — It's Free</span>
+    </button>
+  </div>
+  <div class="land-footer">© 2026 AgroTwin AI · Built for farmers · 🌱 <span data-t="land_footer">Sustainably powered</span></div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     DASHBOARD
+════════════════════════════════════════════ -->
+<div id="dashboard" class="page">
+  <div class="container">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:22px;gap:12px;flex-wrap:wrap" class="reveal">
+      <div>
+        <h1 class="serif" style="font-size:26px" id="greeting">Good Morning, Farmer 👋</h1>
+        <div style="color:var(--muted);font-size:13px;margin-top:4px" id="datetimeStr"></div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="goTo('field')">🗺️ <span data-t="dash_setup">Setup Field</span></button>
+    </div>
+
+    <!-- Alerts -->
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:18px">
+      <div class="alert-bar alert-warn" style="animation-delay:.1s">💧 <span data-t="alert1">Irrigation recommended in 2 days based on soil moisture forecast</span></div>
+      <div class="alert-bar alert-info" style="animation-delay:.2s">📈 <span data-t="alert2">Tomato prices up 18% this week — consider market timing</span></div>
+      <div class="alert-bar alert-ok" style="animation-delay:.3s">🌱 <span data-t="alert3">Field health score: Excellent (94/100) — All systems normal</span></div>
+    </div>
+
+    <!-- Quick stats -->
+    <div class="grid-4" style="margin-bottom:16px">
+      <div class="stat-card" style="animation-delay:.1s"><span style="font-size:20px">🗺️</span><div class="stat-num" style="color:var(--green)">2.4 ha</div><div class="stat-lbl" data-t="sc1">Field Area</div></div>
+      <div class="stat-card" style="animation-delay:.2s"><span style="font-size:20px">🌾</span><div class="stat-num" style="color:var(--green2)" data-t="sc2v">Paddy</div><div class="stat-lbl" data-t="sc2">Active Crop</div></div>
+      <div class="stat-card" style="animation-delay:.3s"><span style="font-size:20px">📅</span><div class="stat-num" style="color:var(--yellow)">47</div><div class="stat-lbl" data-t="sc3">Days to Harvest</div></div>
+      <div class="stat-card" style="animation-delay:.4s"><span style="font-size:20px">💰</span><div class="stat-num" style="color:var(--purple)">₹84,200</div><div class="stat-lbl" data-t="sc4">Est. Profit</div></div>
+    </div>
+
+    <!-- Main grid -->
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:16px" id="dashGrid">
+      <div class="weather-card reveal">
+        <div class="section-title" data-t="weather_title">Live Weather · Coimbatore</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+          <div><div style="font-size:42px;font-weight:700;animation:glow 3s ease-in-out infinite">28°</div><div style="color:var(--green);font-size:13px">Partly Cloudy</div></div>
+          <div style="font-size:52px;animation:floatSlow 4s ease-in-out infinite">🌤️</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center;font-size:12px;color:var(--muted);margin-bottom:14px">
+          <div><div style="color:var(--text);font-weight:600">72%</div>Humidity</div>
+          <div><div style="color:var(--text);font-weight:600">12mm</div>Rainfall</div>
+          <div><div style="color:var(--text);font-weight:600">12km/h</div>Wind</div>
+        </div>
+        <div style="display:flex;gap:6px;overflow-x:auto">
+          <div class="forecast-pill"><div style="font-size:10px;color:var(--muted)">Mon</div><div style="font-size:18px;margin:3px 0">🌤️</div><div style="font-size:10px">29°</div></div>
+          <div class="forecast-pill"><div style="font-size:10px;color:var(--muted)">Tue</div><div style="font-size:18px;margin:3px 0">🌧️</div><div style="font-size:10px">25°</div></div>
+          <div class="forecast-pill"><div style="font-size:10px;color:var(--muted)">Wed</div><div style="font-size:18px;margin:3px 0">⛅</div><div style="font-size:10px">27°</div></div>
+          <div class="forecast-pill"><div style="font-size:10px;color:var(--muted)">Thu</div><div style="font-size:18px;margin:3px 0">☀️</div><div style="font-size:10px">32°</div></div>
+          <div class="forecast-pill"><div style="font-size:10px;color:var(--muted)">Fri</div><div style="font-size:18px;margin:3px 0">🌤️</div><div style="font-size:10px">30°</div></div>
+        </div>
+      </div>
+      <div class="card reveal" style="transition-delay:.1s">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <div class="section-title" style="margin:0" data-t="yield_title">Yield Trend</div>
+          <span class="badge" style="color:var(--green);border-color:rgba(74,222,128,.3);background:rgba(13,46,13,.5);font-size:10px">+14% vs last yr</span>
+        </div>
+        <svg id="yieldChart" viewBox="0 0 200 70" style="width:100%;height:70px"></svg>
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--dimmed);margin-top:4px"><span>Jan</span><span>Jun</span><span>Dec</span></div>
+        <div style="margin-top:12px;font-size:22px;font-weight:700">80 <span style="font-size:13px;color:var(--muted);font-weight:400">q/ha</span></div>
+        <div style="font-size:12px;color:var(--green)" data-t="yield_proj">Projected this harvest</div>
+      </div>
+      <div class="card reveal" style="transition-delay:.2s">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <div class="section-title" style="margin:0" data-t="price_title">Paddy Price</div>
+          <span class="badge" style="color:var(--yellow);border-color:rgba(251,191,36,.3);background:rgba(28,21,0,.5);font-size:10px">Trending ↑</span>
+        </div>
+        <svg id="priceChart" viewBox="0 0 200 70" style="width:100%;height:70px"></svg>
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--dimmed);margin-top:4px"><span>Jan</span><span>Jun</span><span>Dec</span></div>
+        <div style="margin-top:12px;font-size:22px;font-weight:700">₹178 <span style="font-size:13px;color:var(--muted);font-weight:400">/quintal</span></div>
+        <div style="font-size:12px;color:var(--yellow)" data-t="price_proj">Projected: ₹195 next month</div>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="card reveal">
+      <div class="section-title" data-t="quick_title">Quick Actions</div>
+      <div class="grid-4">
+        <button class="qa-btn ripple-container" onclick="addRipple(event,this);goTo('crops')"><div class="icon">🌾</div><div class="lbl" style="color:var(--green)" data-t="qa1">Get Crop Advice</div></button>
+        <button class="qa-btn ripple-container" onclick="addRipple(event,this);goTo('twin')"><div class="icon">🔬</div><div class="lbl" style="color:var(--blue)" data-t="qa2">Run Simulation</div></button>
+        <button class="qa-btn ripple-container" onclick="addRipple(event,this);goTo('disease')"><div class="icon">🦠</div><div class="lbl" style="color:var(--red)" data-t="qa3">Scan Disease</div></button>
+        <button class="qa-btn ripple-container" onclick="addRipple(event,this);goTo('market')"><div class="icon">📈</div><div class="lbl" style="color:var(--yellow)" data-t="qa4">Market Prices</div></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     FIELD SETUP
+════════════════════════════════════════════ -->
+<div id="field" class="page">
+  <div class="container" style="max-width:680px">
+    <h1 class="serif" style="font-size:26px;margin-bottom:6px" data-t="field_title">Field Setup 🗺️</h1>
+    <p style="color:var(--muted);font-size:13px;margin-bottom:22px" data-t="field_sub">Tell us about your farm for personalized AI recommendations</p>
+    <div class="step-indicator">
+      <div class="step-dot active" id="sd1">1</div>
+      <div class="step-line" id="sl1"></div>
+      <div class="step-dot todo" id="sd2">2</div>
+      <div class="step-line" id="sl2"></div>
+      <div class="step-dot todo" id="sd3">3</div>
+      <span style="font-size:12px;color:var(--muted);margin-left:8px" id="stepLabel" data-t="step1label">Step 1 of 3: Location</span>
+    </div>
+    <div id="fstep1">
+      <h2 style="font-size:16px;color:var(--green2);margin-bottom:14px" data-t="step1h">📍 Field Location</h2>
+      <div class="map-box" style="margin-bottom:16px">
+        <div class="map-visual"><div id="mapPin" style="text-align:center;color:var(--dimmed)"><div style="font-size:36px;margin-bottom:6px;animation:floatSlow 4s ease-in-out infinite">🗺️</div><div style="font-size:13px" data-t="no_loc">No location selected</div></div></div>
+        <div style="padding:14px;border-top:1px solid var(--border)">
+          <button class="btn btn-outline btn-sm" style="width:100%;margin-bottom:10px" onclick="detectGPS()"><span id="gpsIcon">📡</span> <span id="gpsText" data-t="gps_btn">Auto-Detect GPS</span></button>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <button class="loc-preset" onclick="selectLoc('Coimbatore, TN',11.0168,76.9558)">📍 Coimbatore</button>
+            <button class="loc-preset" onclick="selectLoc('Madurai, TN',9.9252,78.1198)">📍 Madurai</button>
+            <button class="loc-preset" onclick="selectLoc('Salem, TN',11.6644,78.146)">📍 Salem</button>
+            <button class="loc-preset" onclick="selectLoc('Tirupur, TN',11.1085,77.3411)">📍 Tirupur</button>
+          </div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field-group"><label data-t="farm_size">Farm Size (hectares)</label><input type="number" id="farmSize" placeholder="2.5" min="0.1" step="0.1"/></div>
+        <div class="field-group"><label data-t="elevation">Elevation (m)</label><input type="number" id="elevation" placeholder="300"/></div>
+      </div>
+      <button class="btn btn-primary ripple-container" style="width:100%;margin-top:16px" onclick="addRipple(event,this);nextStep(2)">
+        <span data-t="cont_soil">Continue → Soil Details</span>
+      </button>
+    </div>
+    <div id="fstep2" style="display:none">
+      <h2 style="font-size:16px;color:var(--green2);margin-bottom:14px" data-t="step2h">🌱 Soil & Water Details</h2>
+      <div class="grid-2" style="gap:14px">
+        <div class="field-group"><label data-t="soil_type">Soil Type</label><select id="soilType"><option value="">Select...</option><option>Loamy</option><option>Clay</option><option>Sandy</option><option>Silty</option><option>Red Laterite</option><option>Black Cotton</option><option>Peaty</option></select></div>
+        <div class="field-group"><label data-t="water_src">Water Source</label><select id="waterSource"><option value="">Select...</option><option>Canal</option><option>Borewell</option><option>Rainwater</option><option>River</option><option>Tank/Reservoir</option><option>Drip Irrigation</option></select></div>
+        <div class="field-group"><label data-t="soil_ph">Soil pH</label><input type="number" id="soilPh" value="6.5" min="4" max="9" step="0.1"/></div>
+        <div class="field-group"><label data-t="nitrogen">Nitrogen (kg/ha)</label><input type="number" id="nitrogen" placeholder="150"/></div>
+        <div class="field-group"><label data-t="phosphorus">Phosphorus (kg/ha)</label><input type="number" id="phosphorus" placeholder="80"/></div>
+        <div class="field-group"><label data-t="potassium">Potassium (kg/ha)</label><input type="number" id="potassium" placeholder="120"/></div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:16px">
+        <button class="btn btn-outline" onclick="nextStep(1)" style="flex:1" data-t="back">← Back</button>
+        <button class="btn btn-primary ripple-container" onclick="addRipple(event,this);nextStep(3)" style="flex:2" data-t="cont_budget">Continue → Budget</button>
+      </div>
+    </div>
+    <div id="fstep3" style="display:none">
+      <h2 style="font-size:16px;color:var(--green2);margin-bottom:14px" data-t="step3h">💰 Budget & Crop History</h2>
+      <div class="grid-2" style="gap:14px">
+        <div class="field-group"><label data-t="budget">Season Budget (₹)</label><input type="number" id="budget" placeholder="50000"/></div>
+        <div class="field-group"><label data-t="prev_crop">Previous Crop</label><select id="prevCrop"><option value="">Select...</option><option>Paddy</option><option>Wheat</option><option>Maize</option><option>Groundnut</option><option>Cotton</option><option>Blackgram</option><option>None</option></select></div>
+        <div class="field-group"><label data-t="irrig_freq">Irrigation Frequency</label><select id="irrigFreq"><option>Daily</option><option>Every 2 days</option><option selected>Weekly</option><option>Bi-weekly</option><option>Rainwater only</option></select></div>
+        <div class="field-group"><label data-t="experience">Years of Experience</label><input type="number" id="experience" placeholder="5"/></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div style="font-size:13px;color:var(--green);margin-bottom:10px;font-weight:600" data-t="summary">✅ Field Summary</div>
+        <div class="grid-2" style="font-size:12px;color:var(--muted);gap:6px" id="summaryGrid"></div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:14px">
+        <button class="btn btn-outline" onclick="nextStep(2)" style="flex:1" data-t="back">← Back</button>
+        <button class="btn btn-primary ripple-container" onclick="addRipple(event,this);submitField()" style="flex:2" data-t="get_ai">🤖 Get AI Recommendations</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     CROP RECOMMENDATION
+════════════════════════════════════════════ -->
+<div id="crops" class="page">
+  <div class="container">
+    <div id="cropLoader" class="loader-wrap">
+      <div style="font-size:56px;animation:float 2s ease-in-out infinite;filter:drop-shadow(0 0 20px rgba(74,222,128,.4))">🤖</div>
+      <div style="position:relative;width:80px;height:80px">
+        <div class="loader-ring-outer"></div>
+        <div class="loader-ring" style="position:absolute;inset:8px;width:auto;height:auto"></div>
+      </div>
+      <h2 class="serif" style="font-size:22px" data-t="ai_running">AI Analysis Running</h2>
+      <p style="color:var(--muted);font-size:13px" id="loaderStep" data-t="ai_init">Initializing...</p>
+      <div style="width:240px">
+        <div class="prog-bar"><div class="prog-fill" id="loaderBar" style="width:0%;background:linear-gradient(90deg,var(--green3),var(--green))"></div></div>
+      </div>
+      <div class="grid-3" style="gap:8px;margin-top:12px">
+        <div class="card" style="padding:10px;text-align:center;font-size:11px;color:var(--dimmed);animation:pulse2 2s ease-in-out infinite">🌱 Soil</div>
+        <div class="card" style="padding:10px;text-align:center;font-size:11px;color:var(--dimmed);animation:pulse2 2s ease-in-out infinite .3s">🌤️ Weather</div>
+        <div class="card" style="padding:10px;text-align:center;font-size:11px;color:var(--dimmed);animation:pulse2 2s ease-in-out infinite .6s">📊 Market</div>
+        <div class="card" style="padding:10px;text-align:center;font-size:11px;color:var(--dimmed);animation:pulse2 2s ease-in-out infinite .9s">🔄 History</div>
+        <div class="card" style="padding:10px;text-align:center;font-size:11px;color:var(--dimmed);animation:pulse2 2s ease-in-out infinite 1.2s">💧 Water</div>
+        <div class="card" style="padding:10px;text-align:center;font-size:11px;color:var(--dimmed);animation:pulse2 2s ease-in-out infinite 1.5s">🤖 ML Model</div>
+      </div>
+    </div>
+    <div id="cropResults" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;flex-wrap:wrap;gap:8px" class="reveal">
+        <div><h1 class="serif" style="font-size:24px" data-t="crop_title">AI Crop Advisor 🌾</h1><p style="color:var(--muted);font-size:12px;margin-top:3px" data-t="crop_sub">Based on your field data · Loamy soil · 28°C avg · 820mm rainfall</p></div>
+        <button class="btn btn-outline btn-sm" onclick="rerunCropAI()" data-t="reanalyze">↺ Re-analyze</button>
+      </div>
+      <div id="cropCardsWrap" style="display:flex;flex-direction:column;gap:14px;margin-bottom:18px"></div>
+      <div class="card reveal">
+        <div class="section-title" data-t="nearby_title">👥 Nearby Farmers' Choices (Last Season)</div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:5px"><span>🌾 <span data-t="paddy">Paddy</span></span><span>142 farmers · 68%</span></div><div class="prog-bar"><div class="prog-fill" style="width:0%;background:var(--green)" data-animate-width="68"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:5px"><span>🌽 <span data-t="maize">Maize</span></span><span>46 farmers · 22%</span></div><div class="prog-bar"><div class="prog-fill" style="width:0%;background:var(--yellow)" data-animate-width="22"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:5px"><span>🫘 <span data-t="blackgram">Blackgram</span></span><span>21 farmers · 10%</span></div><div class="prog-bar"><div class="prog-fill" style="width:0%;background:var(--blue)" data-animate-width="10"></div></div></div>
+        </div>
+        <p style="font-size:11px;color:var(--dimmed);margin-top:10px" data-t="anon_data">📊 Anonymous data from 209 farmers within 50km radius</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     DIGITAL TWIN
+════════════════════════════════════════════ -->
+<div id="twin" class="page">
+  <div class="container">
+    <h1 class="serif" style="font-size:24px;margin-bottom:4px" data-t="twin_title">Digital Twin 🔬</h1>
+    <p style="color:var(--muted);font-size:13px;margin-bottom:18px" data-t="twin_sub">Paddy (IR-64) · 2.4 ha simulation · Coimbatore</p>
+    <div class="field-vis" style="margin-bottom:14px" id="fieldVis">
+      <div class="scan-line" id="scanLine"></div>
+      <div style="position:absolute;top:10px;left:12px;background:rgba(13,31,13,.8);backdrop-filter:blur(6px);border-radius:8px;padding:5px 10px;font-size:11px;color:var(--green);border:1px solid rgba(74,222,128,.2)" id="dayCounter">Day 0 / 120</div>
+      <div style="position:absolute;top:10px;right:12px;font-size:22px;animation:floatSlow 4s ease-in-out infinite" id="skyIcon">🌤️</div>
+      <div style="position:absolute;top:10px;right:50px;font-size:13px;color:rgba(74,222,128,.6)" id="stageLabel"></div>
+      <div class="field-plant-row" id="plantRow"></div>
+      <div class="field-ground"></div>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="section-title" data-t="growth_stages">Growth Stages</div>
+      <div class="stage-timeline" id="stageLine"></div>
+      <div style="border-top:1px solid var(--border);margin-top:14px;padding-top:14px">
+        <input type="range" id="simSlider" min="0" max="120" value="0" style="width:100%;margin-bottom:12px" oninput="setSimDay(this.value)">
+        <div class="sim-controls">
+          <button class="btn btn-outline btn-sm" onclick="resetSim()" data-t="reset">⏮ Reset</button>
+          <button id="simPlayBtn" class="btn btn-primary" style="flex:1" onclick="toggleSim()" data-t="run_sim">▶ Run Simulation</button>
+          <div style="display:flex;gap:6px;align-items:center">
+            <span style="font-size:11px;color:var(--muted)" data-t="speed">Speed</span>
+            <button class="speed-btn active" id="sp1" onclick="setSpeed(1,this)">1×</button>
+            <button class="speed-btn" id="sp2" onclick="setSpeed(2,this)">2×</button>
+            <button class="speed-btn" id="sp4" onclick="setSpeed(4,this)">4×</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="grid-4" style="margin-bottom:14px">
+      <div class="stat-card"><span style="font-size:20px">📦</span><div class="stat-num" id="tmYield" style="color:var(--green)">0 q/ha</div><div class="stat-lbl" data-t="est_yield">Est. Yield</div></div>
+      <div class="stat-card"><span style="font-size:20px">💰</span><div class="stat-num" id="tmProfit" style="color:var(--purple)">₹0</div><div class="stat-lbl" data-t="est_profit">Est. Profit</div></div>
+      <div class="stat-card"><span style="font-size:20px">💧</span><div class="stat-num" id="tmWater" style="color:var(--blue)">0mm</div><div class="stat-lbl" data-t="water_used">Water Used</div></div>
+      <div class="stat-card"><span style="font-size:20px">❤️</span><div class="stat-num" id="tmHealth" style="color:var(--red)">100%</div><div class="stat-lbl" data-t="field_health">Field Health</div></div>
+    </div>
+    <div class="grid-2" style="margin-bottom:14px">
+      <div class="card reveal"><div style="display:flex;justify-content:space-between;margin-bottom:8px"><div class="section-title" style="margin:0" data-t="yield_proj_chart">Yield Projection</div><span id="yieldVal" style="font-size:12px;color:var(--green)">0 q/ha</span></div><svg id="twinYieldChart" viewBox="0 0 200 70" style="width:100%;height:70px"></svg></div>
+      <div class="card reveal" style="transition-delay:.1s"><div style="display:flex;justify-content:space-between;margin-bottom:8px"><div class="section-title" style="margin:0" data-t="water_usage_chart">Water Usage</div><span id="waterVal" style="font-size:12px;color:var(--blue)">0mm</span></div><svg id="twinWaterChart" viewBox="0 0 200 70" style="width:100%;height:70px"></svg></div>
+    </div>
+    <div class="card reveal">
+      <div class="section-title" data-t="irr_sched">💧 Irrigation Schedule</div>
+      <div style="display:flex;flex-direction:column;gap:8px" id="irrSched"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     DISEASE DETECTION
+════════════════════════════════════════════ -->
+<div id="disease" class="page">
+  <div class="container" style="max-width:680px">
+    <h1 class="serif" style="font-size:24px;margin-bottom:4px" data-t="disease_title">Disease Scanner 🦠</h1>
+    <p style="color:var(--muted);font-size:13px;margin-bottom:18px" data-t="disease_sub">Upload a leaf photo for instant AI diagnosis</p>
+    <div id="diseaseUpload">
+      <div class="upload-zone" id="uploadZone" onclick="document.getElementById('leafFile').click()"
+        ondragover="event.preventDefault();this.classList.add('drag')"
+        ondragleave="this.classList.remove('drag')"
+        ondrop="handleDrop(event)">
+        <div style="font-size:56px;margin-bottom:12px;animation:float 3s ease-in-out infinite;display:block;filter:drop-shadow(0 0 20px rgba(74,222,128,.3))">🍃</div>
+        <h3 style="font-size:17px;font-weight:600;margin-bottom:6px" data-t="upload_title">Upload Leaf Image</h3>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:14px" data-t="upload_sub">Drag & drop or tap to browse</p>
+        <p style="color:var(--dimmed);font-size:11px" data-t="upload_hint">Supports JPG, PNG, WEBP · Max 10MB</p>
+        <div style="display:flex;justify-content:center;gap:10px;margin-top:14px">
+          <span style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:6px 12px;font-size:12px;color:var(--muted);transition:border .2s">📷 Camera</span>
+          <span style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:6px 12px;font-size:12px;color:var(--muted);transition:border .2s">🖼️ Gallery</span>
+        </div>
+        <input type="file" id="leafFile" accept="image/*" style="display:none" onchange="handleFileUpload(this)">
+      </div>
+      <div style="margin-top:20px">
+        <div class="section-title" data-t="demo_title">Try Demo Samples</div>
+        <div class="grid-3">
+          <div class="demo-sample" onclick="runDiseaseDemo('blast')" style="animation:fadeSlideUp .5s ease both"><div style="font-size:30px;margin-bottom:6px">🍂</div><div style="font-size:12px;color:var(--red);font-weight:600" data-t="d_blast">Rice Blast</div></div>
+          <div class="demo-sample" onclick="runDiseaseDemo('blight')" style="animation:fadeSlideUp .5s .1s ease both"><div style="font-size:30px;margin-bottom:6px">🟡</div><div style="font-size:12px;color:var(--yellow);font-weight:600" data-t="d_blight">Blight</div></div>
+          <div class="demo-sample" onclick="runDiseaseDemo('nutrient')" style="animation:fadeSlideUp .5s .2s ease both"><div style="font-size:30px;margin-bottom:6px">🟢</div><div style="font-size:12px;color:var(--green);font-weight:600" data-t="d_nutrient">Nutrient Def.</div></div>
+        </div>
+      </div>
+    </div>
+    <div id="diseaseAnalyzing" style="display:none">
+      <div style="background:var(--bg2);border:1px solid var(--border);border-radius:18px;overflow:hidden;margin-bottom:14px;position:relative">
+        <div class="scan-line"></div>
+        <div style="height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
+          <div style="position:relative;width:80px;height:80px">
+            <div class="loader-ring-outer"></div>
+            <div class="loader-ring" style="position:absolute;inset:8px;width:auto;height:auto"></div>
+          </div>
+          <div style="font-size:14px;color:var(--green);font-weight:500" data-t="analyzing">Analyzing with AI...</div>
+          <div style="font-size:12px;color:var(--muted)" data-t="checking">Checking 38 disease signatures</div>
+        </div>
+      </div>
+    </div>
+    <div id="diseaseResult" style="display:none"></div>
+    <div class="card" style="margin-top:16px">
+      <div class="section-title" data-t="voice_title">🎙️ Voice Assistant</div>
+      <div class="grid-2">
+        <button class="btn btn-outline ripple-container" onclick="addRipple(event,this);voiceQuery('ta')">🎤 <span data-t="ask_tamil">Ask in Tamil</span></button>
+        <button class="btn btn-outline ripple-container" onclick="addRipple(event,this);voiceQuery('hi')">🎤 <span data-t="ask_hindi">Ask in Hindi</span></button>
+      </div>
+      <div id="voiceResult" style="margin-top:10px;display:none;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:13px;color:var(--green2);animation:fadeSlideUp .4s ease"></div>
+      <p style="font-size:11px;color:var(--dimmed);margin-top:10px;text-align:center" data-t="voice_hint">Say: "My crop has yellow leaves, what should I do?"</p>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     MARKET INSIGHTS
+════════════════════════════════════════════ -->
+<div id="market" class="page">
+  <div class="container">
+    <h1 class="serif" style="font-size:24px;margin-bottom:4px" data-t="market_title">Market Insights 📈</h1>
+    <p style="color:var(--muted);font-size:13px;margin-bottom:16px" data-t="market_sub">AI price predictions · Updated daily</p>
+    <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:12px;margin-bottom:16px" id="cropTabsRow"></div>
+    <div class="card reveal" style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+        <div>
+          <div class="section-title" id="mktCropLabel">PADDY · MSP Market Price</div>
+          <div style="font-size:48px;font-weight:700;animation:glow 3s ease-in-out infinite" id="mktCurrentPrice">₹178</div>
+          <div style="font-size:13px;color:var(--muted)" data-t="per_quintal">per quintal</div>
+        </div>
+        <div id="mktTrendBox" style="text-align:right"></div>
+      </div>
+      <svg id="marketChart" viewBox="0 0 300 80" style="width:100%;height:80px"></svg>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--dimmed);margin-top:4px"><span>Jan 2025</span><span style="color:rgba(45,74,45,.8)">Today</span><span style="color:var(--muted)">Apr 2026 (pred.)</span></div>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:14px">
+        <span style="font-size:12px;color:var(--muted)" id="mkt52Low">₹142</span>
+        <div style="flex:1;height:6px;border-radius:3px;background:linear-gradient(to right,var(--red),var(--yellow),var(--green));position:relative">
+          <div id="mkt52Needle" style="position:absolute;width:13px;height:13px;background:#fff;border-radius:50%;top:50%;transform:translate(-50%,-50%);border:2px solid var(--green);transition:left .8s cubic-bezier(.4,0,.2,1)"></div>
+        </div>
+        <span style="font-size:12px;color:var(--muted)" id="mkt52High">₹210</span>
+      </div>
+    </div>
+    <div class="grid-3" style="margin-bottom:14px">
+      <div class="stat-card reveal" style="text-align:center"><div style="font-size:22px;margin-bottom:4px">🔮</div><div class="stat-num" id="mktPred3m" style="color:var(--green)">₹195</div><div class="stat-lbl" data-t="pred_3m">Predicted (3mo)</div></div>
+      <div class="stat-card reveal" style="text-align:center;transition-delay:.1s"><div style="font-size:22px;margin-bottom:4px">📊</div><div class="stat-num" id="mktDemand" style="color:var(--yellow)">High</div><div class="stat-lbl" data-t="mkt_demand">Market Demand</div></div>
+      <div class="stat-card reveal" style="text-align:center;transition-delay:.2s"><div style="font-size:22px;margin-bottom:4px">⚠️</div><div class="stat-num" id="mktRisk" style="color:var(--green)">Low</div><div class="stat-lbl" data-t="supply_risk">Supply Risk</div></div>
+    </div>
+    <div id="mktSellAlert" class="card reveal" style="margin-bottom:14px;display:flex;align-items:center;gap:12px"></div>
+    <div class="card reveal" style="margin-bottom:14px">
+      <div class="section-title" data-t="mandis_title">🏪 Nearby Mandis / APMCs</div>
+      <div id="mandiList" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+    <div class="card reveal">
+      <div class="section-title" data-t="ai_intel">🤖 AI Market Intelligence</div>
+      <div id="mktInsights" style="display:flex;flex-direction:column;gap:8px"></div>
+      <p style="font-size:11px;color:var(--dimmed);margin-top:12px" data-t="data_source">📊 Sourced from APMC records, e-NAM & AgMarkNet</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ TOAST ═══════════ -->
+<div id="toastEl" style="display:none" class="toast"></div>
+
+<script>
+// ════════════════════════════════════════════════════════
+//  MULTILINGUAL TRANSLATIONS
+// ════════════════════════════════════════════════════════
+const LANG = {
+  en: {
+    nav_dash:'Dashboard', nav_field:'My Field', nav_crops:'Crop AI', nav_twin:'Digital Twin', nav_disease:'Disease Scan', nav_market:'Market',
+    land_badge:'AI-Powered Smart Farming Platform', land_h1a:'Farm Smarter.', land_h1b:'Grow Better.',
+    land_sub1:'AgroTwin AI creates a', land_sub2:' digital twin of your field', land_sub3:' — simulating soil, weather, and market conditions before you plant a single seed.',
+    land_cta1:'Start Your Digital Farm', land_demo:'Watch Demo ▶',
+    stat1:'Prediction Accuracy', stat2:'Yield Improvement', stat3:'Water Saved', stat4:'Farmers Empowered',
+    feat1t:'AI Crop Advisor', feat1d:'Top 3 crop strategies based on soil, weather & market data.',
+    feat2t:'Digital Twin', feat2d:'Simulate your field before planting — watch crops grow day by day.',
+    feat3t:'Disease Scanner', feat3d:'Upload a leaf photo, get instant AI diagnosis and treatment.',
+    feat4t:'Smart Irrigation', feat4d:'Know exactly when and how much to water using weather & soil data.',
+    feat5t:'Market Intelligence', feat5d:'AI price predictions to help you sell at the right time.',
+    feat6t:'Voice Assistant', feat6d:'Ask in Tamil, Hindi or English — get farming answers instantly.',
+    land_cta_h1:'Your field.', land_cta_h2:'Your data.', land_cta_h3:'Your future.',
+    land_cta_sub:'Join thousands of farmers already using AgroTwin AI.',
+    land_cta_btn:'Launch AgroTwin AI — It\'s Free', land_footer:'Sustainably powered',
+    land_launch:'Launch App →',
+    dash_setup:'Setup Field', alert1:'Irrigation recommended in 2 days based on soil moisture forecast',
+    alert2:'Tomato prices up 18% this week — consider market timing',
+    alert3:'Field health score: Excellent (94/100) — All systems normal',
+    sc1:'Field Area', sc2:'Active Crop', sc2v:'Paddy', sc3:'Days to Harvest', sc4:'Est. Profit',
+    weather_title:'Live Weather · Coimbatore', yield_title:'Yield Trend', yield_proj:'Projected this harvest',
+    price_title:'Paddy Price', price_proj:'Projected: ₹195 next month', quick_title:'Quick Actions',
+    qa1:'Get Crop Advice', qa2:'Run Simulation', qa3:'Scan Disease', qa4:'Market Prices',
+    field_title:'Field Setup 🗺️', field_sub:'Tell us about your farm for personalized AI recommendations',
+    step1label:'Step 1 of 3: Location', step1h:'📍 Field Location', no_loc:'No location selected', gps_btn:'Auto-Detect GPS',
+    farm_size:'Farm Size (hectares)', elevation:'Elevation (m)', cont_soil:'Continue → Soil Details',
+    step2h:'🌱 Soil & Water Details', soil_type:'Soil Type', water_src:'Water Source', soil_ph:'Soil pH',
+    nitrogen:'Nitrogen (kg/ha)', phosphorus:'Phosphorus (kg/ha)', potassium:'Potassium (kg/ha)',
+    back:'← Back', cont_budget:'Continue → Budget', step3h:'💰 Budget & Crop History',
+    budget:'Season Budget (₹)', prev_crop:'Previous Crop', irrig_freq:'Irrigation Frequency', experience:'Years of Experience',
+    summary:'✅ Field Summary', get_ai:'🤖 Get AI Recommendations',
+    ai_running:'AI Analysis Running', ai_init:'Initializing...', crop_title:'AI Crop Advisor 🌾',
+    crop_sub:'Based on your field data · Loamy soil · 28°C avg · 820mm rainfall', reanalyze:'↺ Re-analyze',
+    nearby_title:'👥 Nearby Farmers\' Choices (Last Season)', paddy:'Paddy', maize:'Maize', blackgram:'Blackgram',
+    anon_data:'📊 Anonymous data from 209 farmers within 50km radius',
+    twin_title:'Digital Twin 🔬', twin_sub:'Paddy (IR-64) · 2.4 ha simulation · Coimbatore',
+    growth_stages:'Growth Stages', reset:'⏮ Reset', run_sim:'▶ Run Simulation', speed:'Speed',
+    est_yield:'Est. Yield', est_profit:'Est. Profit', water_used:'Water Used', field_health:'Field Health',
+    yield_proj_chart:'Yield Projection', water_usage_chart:'Water Usage', irr_sched:'💧 Irrigation Schedule',
+    disease_title:'Disease Scanner 🦠', disease_sub:'Upload a leaf photo for instant AI diagnosis',
+    upload_title:'Upload Leaf Image', upload_sub:'Drag & drop or tap to browse',
+    upload_hint:'Supports JPG, PNG, WEBP · Max 10MB', demo_title:'Try Demo Samples',
+    d_blast:'Rice Blast', d_blight:'Blight', d_nutrient:'Nutrient Def.',
+    analyzing:'Analyzing with AI...', checking:'Checking 38 disease signatures',
+    voice_title:'🎙️ Voice Assistant', ask_tamil:'Ask in Tamil', ask_hindi:'Ask in Hindi',
+    voice_hint:'Say: "My crop has yellow leaves, what should I do?"',
+    market_title:'Market Insights 📈', market_sub:'AI price predictions · Updated daily',
+    per_quintal:'per quintal', pred_3m:'Predicted (3mo)', mkt_demand:'Market Demand', supply_risk:'Supply Risk',
+    mandis_title:'🏪 Nearby Mandis / APMCs', ai_intel:'🤖 AI Market Intelligence',
+    data_source:'📊 Sourced from APMC records, e-NAM & AgMarkNet',
+  },
+  ta: {
+    nav_dash:'டாஷ்போர்டு', nav_field:'என் வயல்', nav_crops:'பயிர் AI', nav_twin:'டிஜிட்டல் ட்வின்', nav_disease:'நோய் கண்டறிதல்', nav_market:'சந்தை',
+    land_badge:'AI-இயக்கப்படும் விவசாய தளம்', land_h1a:'புத்திசாலித்தனமாக பயிரிடுங்கள்.', land_h1b:'சிறப்பாக விளைவிடுங்கள்.',
+    land_sub1:'AgroTwin AI உங்கள் வயலின்', land_sub2:' டிஜிட்டல் நகலை', land_sub3:' உருவாக்குகிறது — விதைக்கு முன்பே மண், வானிலை, சந்தையை உருவகப்படுத்துகிறது.',
+    land_cta1:'உங்கள் டிஜிட்டல் பண்ணையை தொடங்குங்கள்', land_demo:'டெமோ பார்க்கவும் ▶',
+    stat1:'கணிப்பு துல்லியம்', stat2:'மகசூல் மேம்பாடு', stat3:'நீர் சேமிப்பு', stat4:'மேம்படுத்தப்பட்ட விவசாயிகள்',
+    feat1t:'AI பயிர் ஆலோசகர்', feat1d:'மண், வானிலை மற்றும் சந்தை தரவின் அடிப்படையில் சிறந்த 3 பயிர் திட்டங்கள்.',
+    feat2t:'டிஜிட்டல் ட்வின்', feat2d:'விதைக்கு முன்பே வயலை உருவகப்படுத்துங்கள் — பயிர் வளர்ச்சியை தினமும் காணுங்கள்.',
+    feat3t:'நோய் ஸ்கேனர்', feat3d:'ஒரு இலை புகைப்படம் பதிவேற்றி உடனடி AI நோய் கண்டறிதல் பெறுங்கள்.',
+    feat4t:'நுண்ணிய நீர்ப்பாசனம்', feat4d:'எப்போது எவ்வளவு நீர் பாய்ச்ச வேண்டும் என்று சரியாக அறிந்து கொள்ளுங்கள்.',
+    feat5t:'சந்தை நுண்ணறிவு', feat5d:'சரியான நேரத்தில் விற்க AI விலை கணிப்புகள்.',
+    feat6t:'குரல் உதவியாளர்', feat6d:'தமிழ், ஹிந்தி அல்லது ஆங்கிலத்தில் கேளுங்கள் — உடனடி விடை பெறுங்கள்.',
+    land_cta_h1:'உங்கள் வயல்.', land_cta_h2:'உங்கள் தரவு.', land_cta_h3:'உங்கள் எதிர்காலம்.',
+    land_cta_sub:'ஏற்கனவே AgroTwin AI பயன்படுத்தும் ஆயிரக்கணக்கான விவசாயிகளுடன் இணையுங்கள்.',
+    land_cta_btn:'AgroTwin AI ஐ தொடங்குங்கள் — இலவசம்', land_footer:'நிலையான இயக்கம்',
+    land_launch:'செயலியை தொடங்குங்கள் →',
+    dash_setup:'வயல் அமைவு', alert1:'மண் ஈரப்பதம் கணிப்பின் படி 2 நாட்களில் நீர்ப்பாசனம் பரிந்துரைக்கப்படுகிறது',
+    alert2:'இந்த வாரம் தக்காளி விலை 18% உயர்வு — சந்தை நேரத்தை கருத்தில் கொள்ளுங்கள்',
+    alert3:'வயல் ஆரோக்கிய மதிப்பெண்: சிறந்தது (94/100) — அனைத்தும் சாதாரண நிலையில்',
+    sc1:'வயல் பரப்பு', sc2:'தற்போதைய பயிர்', sc2v:'நெல்', sc3:'அறுவடைக்கு நாட்கள்', sc4:'மதிப்பிடப்பட்ட லாபம்',
+    weather_title:'நேரடி வானிலை · கோயம்புத்தூர்', yield_title:'மகசூல் போக்கு', yield_proj:'இந்த அறுவடையில் கணிக்கப்பட்டது',
+    price_title:'நெல் விலை', price_proj:'கணிப்பு: அடுத்த மாதம் ₹195', quick_title:'விரைவு செயல்கள்',
+    qa1:'பயிர் ஆலோசனை பெறுங்கள்', qa2:'உருவகப்படுத்தல் இயக்குங்கள்', qa3:'நோய் கண்டறியுங்கள்', qa4:'சந்தை விலைகள்',
+    field_title:'வயல் அமைவு 🗺️', field_sub:'தனிப்பயன் AI பரிந்துரைகளுக்கு உங்கள் பண்ணையைப் பற்றி சொல்லுங்கள்',
+    step1label:'படி 1 / 3: இடம்', step1h:'📍 வயல் இடம்', no_loc:'இடம் தேர்ந்தெடுக்கவில்லை', gps_btn:'GPS தானாக கண்டறிதல்',
+    farm_size:'பண்ணை அளவு (ஹெக்டேர்)', elevation:'உயரம் (மீ)', cont_soil:'தொடர்க → மண் விவரங்கள்',
+    step2h:'🌱 மண் & நீர் விவரங்கள்', soil_type:'மண் வகை', water_src:'நீர் ஆதாரம்', soil_ph:'மண் pH',
+    nitrogen:'நைட்ரஜன் (கிகி/ஹெக்)', phosphorus:'பாஸ்பரஸ் (கிகி/ஹெக்)', potassium:'பொட்டாசியம் (கிகி/ஹெக்)',
+    back:'← பின்செல்', cont_budget:'தொடர்க → பட்ஜெட்', step3h:'💰 பட்ஜெட் & பயிர் வரலாறு',
+    budget:'பருவகால பட்ஜெட் (₹)', prev_crop:'முந்தைய பயிர்', irrig_freq:'நீர்ப்பாசன அதிர்வெண்', experience:'விவசாய அனுபவம் (ஆண்டுகள்)',
+    summary:'✅ வயல் சுருக்கம்', get_ai:'🤖 AI பரிந்துரைகள் பெறுங்கள்',
+    ai_running:'AI பகுப்பாய்வு இயங்குகிறது', ai_init:'தொடங்குகிறது...',
+    crop_title:'AI பயிர் ஆலோசகர் 🌾', crop_sub:'உங்கள் வயல் தரவின் படி · களிமண் மண் · 28°C சராசரி · 820mm மழை',
+    reanalyze:'↺ மீண்டும் பகுப்பாய்வு', nearby_title:'👥 அருகிலுள்ள விவசாயிகளின் தேர்வு (கடந்த பருவம்)',
+    paddy:'நெல்', maize:'சோளம்', blackgram:'உளுந்து',
+    anon_data:'📊 50கிமீ சுற்றளவில் 209 விவசாயிகளின் அநாமதேய தரவு',
+    twin_title:'டிஜிட்டல் ட்வின் 🔬', twin_sub:'நெல் (IR-64) · 2.4 ஹெக் உருவகப்படுத்தல் · கோயம்புத்தூர்',
+    growth_stages:'வளர்ச்சி நிலைகள்', reset:'⏮ மீட்டமை', run_sim:'▶ உருவகப்படுத்தல் இயக்கு', speed:'வேகம்',
+    est_yield:'மதிப்பிடப்பட்ட மகசூல்', est_profit:'மதிப்பிடப்பட்ட லாபம்', water_used:'பயன்படுத்திய நீர்', field_health:'வயல் ஆரோக்கியம்',
+    yield_proj_chart:'மகசூல் கணிப்பு', water_usage_chart:'நீர் பயன்பாடு', irr_sched:'💧 நீர்ப்பாசன அட்டவணை',
+    disease_title:'நோய் ஸ்கேனர் 🦠', disease_sub:'உடனடி AI நோய் கண்டறிதலுக்கு ஒரு இலை புகைப்படம் பதிவேற்றுங்கள்',
+    upload_title:'இலை படம் பதிவேற்றுங்கள்', upload_sub:'இழுத்து விடுங்கள் அல்லது தேர்வு செய்யுங்கள்',
+    upload_hint:'JPG, PNG, WEBP ஆதரிக்கப்படுகிறது · அதிகபட்சம் 10MB', demo_title:'டெமோ மாதிரிகளை முயற்சிக்கவும்',
+    d_blast:'அரிசி வெடிப்பு', d_blight:'இலை கருகல்', d_nutrient:'ஊட்டச்சத்து குறைபாடு',
+    analyzing:'AI உடன் பகுப்பாய்வு...', checking:'38 நோய் கையொப்பங்களை சரிபார்க்கிறது',
+    voice_title:'🎙️ குரல் உதவியாளர்', ask_tamil:'தமிழில் கேளுங்கள்', ask_hindi:'ஹிந்தியில் கேளுங்கள்',
+    voice_hint:'சொல்லுங்கள்: "என் பயிரின் இலைகள் மஞ்சளாக உள்ளன, என்ன செய்வது?"',
+    market_title:'சந்தை நுண்ணறிவு 📈', market_sub:'AI விலை கணிப்புகள் · தினமும் புதுப்பிக்கப்படுகிறது',
+    per_quintal:'குவிண்டாலுக்கு', pred_3m:'கணிப்பு (3 மாதம்)', mkt_demand:'சந்தை தேவை', supply_risk:'விநியோக ஆபத்து',
+    mandis_title:'🏪 அருகிலுள்ள மண்டிகள் / APMC கள்', ai_intel:'🤖 AI சந்தை நுண்ணறிவு',
+    data_source:'📊 APMC பதிவுகள், e-NAM & AgMarkNet ஆதாரம்',
+  },
+  hi: {
+    nav_dash:'डैशबोर्ड', nav_field:'मेरा खेत', nav_crops:'फसल AI', nav_twin:'डिजिटल ट्विन', nav_disease:'रोग जाँच', nav_market:'बाजार',
+    land_badge:'AI-संचालित स्मार्ट खेती प्लेटफॉर्म', land_h1a:'समझदारी से खेती करें।', land_h1b:'बेहतर उगाएं।',
+    land_sub1:'AgroTwin AI आपके खेत का', land_sub2:' डिजिटल जुड़वाँ', land_sub3:' बनाता है — एक बीज बोने से पहले मिट्टी, मौसम और बाजार का अनुकरण।',
+    land_cta1:'अपना डिजिटल फार्म शुरू करें', land_demo:'डेमो देखें ▶',
+    stat1:'भविष्यवाणी सटीकता', stat2:'उपज सुधार', stat3:'पानी की बचत', stat4:'किसान लाभान्वित',
+    feat1t:'AI फसल सलाहकार', feat1d:'मिट्टी, मौसम और बाजार डेटा के आधार पर शीर्ष 3 फसल रणनीतियाँ।',
+    feat2t:'डिजिटल ट्विन', feat2d:'बोने से पहले खेत का अनुकरण करें — दिन-दर-दिन फसल की वृद्धि देखें।',
+    feat3t:'रोग स्कैनर', feat3d:'पत्ते की फोटो अपलोड करें, तुरंत AI निदान और उपचार पाएं।',
+    feat4t:'स्मार्ट सिंचाई', feat4d:'मौसम और मिट्टी के डेटा से जानें कब और कितना पानी देना है।',
+    feat5t:'बाजार बुद्धिमत्ता', feat5d:'सही समय पर बेचने के लिए AI मूल्य पूर्वानुमान।',
+    feat6t:'आवाज सहायक', feat6d:'तमिल, हिंदी या अंग्रेजी में पूछें — तुरंत उत्तर पाएं।',
+    land_cta_h1:'आपका खेत।', land_cta_h2:'आपका डेटा।', land_cta_h3:'आपका भविष्य।',
+    land_cta_sub:'हजारों किसान जो पहले से AgroTwin AI का उपयोग कर रहे हैं उनसे जुड़ें।',
+    land_cta_btn:'AgroTwin AI लॉन्च करें — यह मुफ्त है', land_footer:'स्थायी रूप से संचालित',
+    land_launch:'ऐप लॉन्च करें →',
+    dash_setup:'खेत सेटअप', alert1:'मिट्टी की नमी पूर्वानुमान के आधार पर 2 दिनों में सिंचाई की सलाह',
+    alert2:'इस सप्ताह टमाटर की कीमतें 18% बढ़ीं — बाजार समय पर विचार करें',
+    alert3:'खेत स्वास्थ्य स्कोर: उत्कृष्ट (94/100) — सब कुछ सामान्य',
+    sc1:'खेत का क्षेत्रफल', sc2:'सक्रिय फसल', sc2v:'धान', sc3:'कटाई तक दिन', sc4:'अनुमानित लाभ',
+    weather_title:'लाइव मौसम · कोयंबटूर', yield_title:'उपज रुझान', yield_proj:'इस फसल में अनुमानित',
+    price_title:'धान मूल्य', price_proj:'अनुमान: अगले महीने ₹195', quick_title:'त्वरित क्रियाएं',
+    qa1:'फसल सलाह लें', qa2:'सिमुलेशन चलाएं', qa3:'रोग स्कैन', qa4:'बाजार भाव',
+    field_title:'खेत सेटअप 🗺️', field_sub:'व्यक्तिगत AI सिफारिशों के लिए अपने खेत के बारे में बताएं',
+    step1label:'चरण 1/3: स्थान', step1h:'📍 खेत का स्थान', no_loc:'कोई स्थान नहीं चुना', gps_btn:'GPS स्वतः पहचान',
+    farm_size:'खेत का आकार (हेक्टेयर)', elevation:'ऊंचाई (मीटर)', cont_soil:'जारी रखें → मिट्टी विवरण',
+    step2h:'🌱 मिट्टी और पानी विवरण', soil_type:'मिट्टी का प्रकार', water_src:'पानी का स्रोत', soil_ph:'मिट्टी pH',
+    nitrogen:'नाइट्रोजन (कि.ग्रा./हेक्.)', phosphorus:'फॉस्फोरस (कि.ग्रा./हेक्.)', potassium:'पोटैशियम (कि.ग्रा./हेक्.)',
+    back:'← वापस', cont_budget:'जारी रखें → बजट', step3h:'💰 बजट और फसल इतिहास',
+    budget:'मौसमी बजट (₹)', prev_crop:'पिछली फसल', irrig_freq:'सिंचाई आवृत्ति', experience:'खेती का अनुभव (वर्ष)',
+    summary:'✅ खेत सारांश', get_ai:'🤖 AI सिफारिशें प्राप्त करें',
+    ai_running:'AI विश्लेषण चल रहा है', ai_init:'प्रारंभ हो रहा है...',
+    crop_title:'AI फसल सलाहकार 🌾', crop_sub:'आपके खेत के डेटा के आधार पर · दोमट मिट्टी · 28°C औसत · 820mm वर्षा',
+    reanalyze:'↺ फिर से विश्लेषण', nearby_title:'👥 आसपास के किसानों के विकल्प (पिछला मौसम)',
+    paddy:'धान', maize:'मक्का', blackgram:'उड़द',
+    anon_data:'📊 50किमी दायरे के 209 किसानों का गुमनाम डेटा',
+    twin_title:'डिजिटल ट्विन 🔬', twin_sub:'धान (IR-64) · 2.4 हेक्. सिमुलेशन · कोयंबटूर',
+    growth_stages:'वृद्धि चरण', reset:'⏮ रीसेट', run_sim:'▶ सिमुलेशन चलाएं', speed:'गति',
+    est_yield:'अनुमानित उपज', est_profit:'अनुमानित लाभ', water_used:'पानी उपयोग', field_health:'खेत स्वास्थ्य',
+    yield_proj_chart:'उपज प्रक्षेपण', water_usage_chart:'पानी उपयोग', irr_sched:'💧 सिंचाई कार्यक्रम',
+    disease_title:'रोग स्कैनर 🦠', disease_sub:'तत्काल AI निदान के लिए पत्ते की फोटो अपलोड करें',
+    upload_title:'पत्ते की छवि अपलोड करें', upload_sub:'खींचें और छोड़ें या ब्राउज़ करें',
+    upload_hint:'JPG, PNG, WEBP समर्थित · अधिकतम 10MB', demo_title:'डेमो नमूने आजमाएं',
+    d_blast:'धान झुलसा', d_blight:'बैक्टीरियल झुलसा', d_nutrient:'पोषण की कमी',
+    analyzing:'AI के साथ विश्लेषण...', checking:'38 रोग हस्ताक्षर जांच रहे हैं',
+    voice_title:'🎙️ आवाज सहायक', ask_tamil:'तमिल में पूछें', ask_hindi:'हिंदी में पूछें',
+    voice_hint:'कहें: "मेरी फसल की पत्तियाँ पीली हैं, क्या करूं?"',
+    market_title:'बाजार जानकारी 📈', market_sub:'AI मूल्य पूर्वानुमान · प्रतिदिन अपडेट',
+    per_quintal:'प्रति क्विंटल', pred_3m:'पूर्वानुमान (3 माह)', mkt_demand:'बाजार मांग', supply_risk:'आपूर्ति जोखिम',
+    mandis_title:'🏪 नजदीकी मंडियाँ / APMC', ai_intel:'🤖 AI बाजार बुद्धिमत्ता',
+    data_source:'📊 APMC रिकॉर्ड, e-NAM & AgMarkNet से',
+  }
+};
+
+let currentLang = 'en';
+
+function setLang(lang) {
+  currentLang = lang;
+  const t = LANG[lang];
+  document.querySelectorAll('[data-t]').forEach(el => {
+    const key = el.getAttribute('data-t');
+    if (t[key]) el.textContent = t[key];
+  });
+  // Update lang button labels
+  const labels = {en:'EN', ta:'தமிழ்', hi:'हिंदी'};
+  document.getElementById('langLabel') && (document.getElementById('langLabel').textContent = labels[lang]);
+  document.getElementById('langLabelLand') && (document.getElementById('langLabelLand').textContent = labels[lang]);
+  // Close dropdowns
+  document.getElementById('langDropdown').style.display = 'none';
+  document.getElementById('langDropdownLand').style.display = 'none';
+  // Mark selected
+  document.querySelectorAll('.lang-option').forEach(o => {
+    o.classList.toggle('sel', o.textContent.includes({en:'English',ta:'தமிழ்',hi:'हिंदी'}[lang]));
+  });
+  // Update document font for CJK/Indic
+  document.body.style.fontFamily = lang === 'ta'
+    ? "'Noto Sans Tamil','DM Sans',sans-serif"
+    : lang === 'hi'
+    ? "'Noto Sans Devanagari','DM Sans',sans-serif"
+    : "'DM Sans',sans-serif";
+  showToast({en:'Language: English 🇬🇧', ta:'மொழி: தமிழ் 🇮🇳', hi:'भाषा: हिंदी 🇮🇳'}[lang]);
+}
+
+function toggleLangMenu() {
+  const d = document.getElementById('langDropdown');
+  d.style.display = d.style.display==='none' ? 'block' : 'none';
+}
+function toggleLangMenuLand() {
+  const d = document.getElementById('langDropdownLand');
+  d.style.display = d.style.display==='none' ? 'block' : 'none';
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('#langBtn') && !e.target.closest('#langDropdown')) document.getElementById('langDropdown') && (document.getElementById('langDropdown').style.display='none');
+  if (!e.target.closest('#langBtnLand') && !e.target.closest('#langDropdownLand')) document.getElementById('langDropdownLand') && (document.getElementById('langDropdownLand').style.display='none');
+});
+
+// ════════════════════════════════════════════════════════
+//  CUSTOM CURSOR
+// ════════════════════════════════════════════════════════
+const cursor = document.getElementById('cursor');
+const cursorRing = document.getElementById('cursor-ring');
+let mx=0, my=0, rx=0, ry=0;
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cursor.style.left = mx+'px'; cursor.style.top = my+'px';
+});
+function animateCursor() {
+  rx += (mx - rx) * 0.12; ry += (my - ry) * 0.12;
+  cursorRing.style.left = rx+'px'; cursorRing.style.top = ry+'px';
+  requestAnimationFrame(animateCursor);
+}
+animateCursor();
+document.querySelectorAll('button,a,.feat-card,.demo-sample,.loc-preset,.crop-tab,.mandi-row,.forecast-pill').forEach(el => {
+  el.addEventListener('mouseenter', () => { cursor.style.width='6px'; cursor.style.height='6px'; cursorRing.style.width='54px'; cursorRing.style.height='54px'; cursorRing.style.borderColor='rgba(74,222,128,.6)'; });
+  el.addEventListener('mouseleave', () => { cursor.style.width='12px'; cursor.style.height='12px'; cursorRing.style.width='36px'; cursorRing.style.height='36px'; cursorRing.style.borderColor='rgba(74,222,128,.4)'; });
+});
+
+// ════════════════════════════════════════════════════════
+//  PARTICLE SYSTEM
+// ════════════════════════════════════════════════════════
+const canvas = document.getElementById('particleCanvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+resizeCanvas(); window.addEventListener('resize', resizeCanvas);
+
+function createParticle() {
+  return {
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    vx: (Math.random()-.5) * .4,
+    vy: (Math.random()-.5) * .4,
+    r: Math.random() * 1.5 + .3,
+    alpha: Math.random() * .5 + .1,
+    pulse: Math.random() * Math.PI * 2
+  };
+}
+for(let i=0;i<120;i++) particles.push(createParticle());
+
+function drawParticles() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const t = Date.now() * .001;
+  particles.forEach(p => {
+    p.x += p.vx; p.y += p.vy; p.pulse += .02;
+    if(p.x<0) p.x=canvas.width; if(p.x>canvas.width) p.x=0;
+    if(p.y<0) p.y=canvas.height; if(p.y>canvas.height) p.y=0;
+    const a = p.alpha * (0.6 + 0.4 * Math.sin(p.pulse));
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(74,222,128,${a})`;
+    ctx.fill();
+  });
+  // Connect nearby particles
+  particles.forEach((p,i) => {
+    particles.slice(i+1).forEach(q => {
+      const d = Math.hypot(p.x-q.x, p.y-q.y);
+      if(d < 80) {
+        ctx.beginPath();
+        ctx.moveTo(p.x,p.y); ctx.lineTo(q.x,q.y);
+        ctx.strokeStyle = `rgba(74,222,128,${.06*(1-d/80)})`;
+        ctx.lineWidth = .5;
+        ctx.stroke();
+      }
+    });
+  });
+  requestAnimationFrame(drawParticles);
+}
+drawParticles();
+
+// ════════════════════════════════════════════════════════
+//  SCROLL REVEAL + COUNT-UP
+// ════════════════════════════════════════════════════════
+const revealObs = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+      // Animate progress bars
+      entry.target.querySelectorAll('[data-animate-width]').forEach(el => {
+        setTimeout(() => { el.style.width = el.dataset.animateWidth + '%'; }, 200);
+      });
+      // Count-up numbers
+      entry.target.querySelectorAll('[data-target]').forEach(el => {
+        animateCount(el);
+      });
+    }
+  });
+}, { threshold: 0.15 });
+
+document.querySelectorAll('.reveal,.reveal-left').forEach(el => revealObs.observe(el));
+
+// Also observe the stats-row directly
+document.querySelectorAll('.stat-item').forEach(el => revealObs.observe(el));
+
+function animateCount(el) {
+  const target = parseInt(el.dataset.target);
+  const suffix = el.dataset.suffix || '';
+  const format = el.dataset.format;
+  const duration = 1800;
+  const start = Date.now();
+  function tick() {
+    const p = Math.min((Date.now()-start)/duration, 1);
+    const ease = 1 - Math.pow(1-p, 3);
+    const val = Math.round(ease * target);
+    let display = format==='k' ? (val>=1000 ? Math.round(val/1000)+'K' : val) : val;
+    el.textContent = display + suffix;
+    if(p < 1) requestAnimationFrame(tick);
+  }
+  tick();
+}
+
+// ════════════════════════════════════════════════════════
+//  RIPPLE EFFECT
+// ════════════════════════════════════════════════════════
+function addRipple(e, el) {
+  const rect = el.getBoundingClientRect();
+  const x = e.clientX - rect.left, y = e.clientY - rect.top;
+  const r = document.createElement('span');
+  r.className = 'ripple';
+  r.style.cssText = `left:${x}px;top:${y}px;width:20px;height:20px;margin:-10px 0 0 -10px;position:absolute;border-radius:50%;background:rgba(74,222,128,.25);pointer-events:none;animation:ripple .7s ease-out forwards`;
+  el.appendChild(r);
+  setTimeout(() => r.remove(), 700);
+}
+
+// ════════════════════════════════════════════════════════
+//  TOAST
+// ════════════════════════════════════════════════════════
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toastEl');
+  t.textContent = msg; t.style.display='block'; t.classList.remove('hiding');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.classList.add('hiding'); setTimeout(()=>t.style.display='none',300); }, 2500);
+}
+
+// ════════════════════════════════════════════════════════
+//  ROUTING
+// ════════════════════════════════════════════════════════
+const state = {
+  page:'landing', fieldData:{}, selectedLoc:null,
+  simDay:0, simRunning:false, simTimer:null, simSpeed:1,
+  cropLoaded:false, fieldStep:1, selectedMarketCrop:'Paddy', diseaseResult:null
+};
+
+function goTo(page) {
+  const prev = document.querySelector('.page.active');
+  if(prev) { prev.classList.remove('active','page-enter'); }
+
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active','page-enter'));
+  const el = document.getElementById(page);
+  el.classList.add('active');
+  requestAnimationFrame(() => el.classList.add('page-enter'));
+
+  const isLanding = page==='landing';
+  document.getElementById('topNav').style.display = isLanding?'none':'flex';
+  document.getElementById('bottomNav').style.display = isLanding?'none':'block';
+  canvas.style.opacity = isLanding ? '.4' : '.15';
+
+  document.querySelectorAll('.nav-btn,.bnav-btn').forEach(b => b.classList.toggle('active', b.dataset.page===page));
+  state.page = page;
+  window.scrollTo({top:0,behavior:'smooth'});
+
+  // Trigger reveals
+  setTimeout(() => {
+    document.querySelectorAll(`#${page} .reveal, #${page} .reveal-left`).forEach(el => revealObs.observe(el));
+    document.querySelectorAll(`#${page} [data-animate-width]`).forEach(el => {
+      setTimeout(() => { el.style.width = el.dataset.animateWidth+'%'; }, 400);
+    });
+  }, 100);
+
+  if(page==='dashboard') initDashboard();
+  if(page==='crops') initCrops();
+  if(page==='twin') initTwin();
+  if(page==='market') initMarket();
+  if(page==='field') initField();
+  if(page==='disease') { document.getElementById('diseaseUpload').style.display='block'; document.getElementById('diseaseAnalyzing').style.display='none'; document.getElementById('diseaseResult').style.display='none'; }
+}
+
+// Nav scroll shadow
+window.addEventListener('scroll', () => {
+  document.getElementById('topNav').classList.toggle('scrolled', window.scrollY > 10);
+});
+
+// ════════════════════════════════════════════════════════
+//  CHART DRAWING
+// ════════════════════════════════════════════════════════
+function drawMiniLine(id, data, color) {
+  const svg = document.getElementById(id); if(!svg) return;
+  const w=200, h=70, pad=4;
+  const max=Math.max(...data), min=Math.min(...data);
+  const nx=i=>(i/(data.length-1))*(w-pad*2)+pad;
+  const ny=v=>h-pad-((v-min)/(max-min||1))*(h-pad*2);
+  const pts=data.map((v,i)=>`${nx(i)},${ny(v)}`).join(' ');
+  const fillPts=`${pad},${h} ${pts} ${nx(data.length-1)},${h}`;
+  svg.innerHTML=`
+    <defs>
+      <linearGradient id="g${id}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${color}" stop-opacity="0.3"/>
+        <stop offset="100%" stop-color="${color}" stop-opacity="0"/>
+      </linearGradient>
+      <filter id="glow${id}"><feGaussianBlur stdDeviation="2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    </defs>
+    <polyline points="${fillPts}" fill="url(#g${id})"/>
+    <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" filter="url(#glow${id})"/>
+    <circle cx="${nx(data.length-1)}" cy="${ny(data[data.length-1])}" r="3" fill="${color}" filter="url(#glow${id})" vector-effect="non-scaling-stroke"/>`;
+}
+
+function drawMarketChart(id, hist, pred, color) {
+  const svg=document.getElementById(id); if(!svg) return;
+  const all=[...hist,...pred], w=300, h=80, pad=6;
+  const max=Math.max(...all), min=Math.min(...all), n=all.length;
+  const nx=i=>(i/(n-1))*(w-pad*2)+pad;
+  const ny=v=>h-pad-((v-min)/(max-min||1))*(h-pad*2);
+  const histPts=hist.map((v,i)=>`${nx(i)},${ny(v)}`).join(' ');
+  const lx=nx(hist.length-1), ly=ny(hist[hist.length-1]);
+  const predPts=pred.map((v,i)=>`${nx(hist.length-1+i)},${ny(v)}`).join(' ');
+  const fillPts=`${pad},${h} ${histPts} ${lx},${h}`;
+  svg.innerHTML=`
+    <defs>
+      <linearGradient id="mkg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${color}" stop-opacity="0.25"/>
+        <stop offset="100%" stop-color="${color}" stop-opacity="0"/>
+      </linearGradient>
+      <filter id="mglow"><feGaussianBlur stdDeviation="2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    </defs>
+    <polyline points="${fillPts}" fill="url(#mkg)"/>
+    <polyline points="${histPts}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke" filter="url(#mglow)"/>
+    <line x1="${lx}" y1="${pad}" x2="${lx}" y2="${h}" stroke="#1a2e1a" stroke-width="1" stroke-dasharray="3,2" vector-effect="non-scaling-stroke"/>
+    <polyline points="${lx},${ly} ${predPts}" fill="none" stroke="${color}" stroke-width="2" stroke-dasharray="5,3" opacity=".65" vector-effect="non-scaling-stroke"/>
+    <circle cx="${lx}" cy="${ly}" r="3.5" fill="${color}" opacity=".8" vector-effect="non-scaling-stroke"/>`;
+}
+
+// ════════════════════════════════════════════════════════
+//  DASHBOARD
+// ════════════════════════════════════════════════════════
+function initDashboard() {
+  const now=new Date(), h=now.getHours();
+  const greets={en:['Good Morning','Good Afternoon','Good Evening'],ta:['காலை வணக்கம்','மதிய வணக்கம்','மாலை வணக்கம்'],hi:['सुप्रभात','शुभ दोपहर','शुभ संध्या']};
+  const g=greets[currentLang];
+  document.getElementById('greeting').textContent=(h<12?g[0]:h<17?g[1]:g[2])+', Farmer 👋';
+  document.getElementById('datetimeStr').textContent=now.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+  const grid=document.getElementById('dashGrid');
+  grid.style.gridTemplateColumns=window.innerWidth<700?'1fr':'1fr 1fr 1fr';
+  setTimeout(()=>{
+    drawMiniLine('yieldChart',[42,38,51,46,58,62,55,71,68,75,73,80],'#4ade80');
+    drawMiniLine('priceChart',[120,115,130,145,138,155,160,148,165,170,162,178],'#fbbf24');
+  },200);
+}
+
+// ════════════════════════════════════════════════════════
+//  FIELD SETUP
+// ════════════════════════════════════════════════════════
+function initField() { state.fieldStep=1; showStep(1); }
+
+function showStep(n) {
+  [1,2,3].forEach(i=>{
+    document.getElementById('fstep'+i).style.display=i===n?'block':'none';
+    const dot=document.getElementById('sd'+i);
+    dot.className='step-dot '+(i<n?'done':i===n?'active':'todo');
+  });
+  [1,2].forEach(i=>{ document.getElementById('sl'+i).className='step-line'+(i<n?' done':''); });
+  state.fieldStep=n;
+}
+function nextStep(n) { showStep(n); window.scrollTo({top:0,behavior:'smooth'}); }
+
+function detectGPS() {
+  document.getElementById('gpsIcon').textContent='⟳';
+  document.getElementById('gpsIcon').style.animation='spin 1s linear infinite';
+  setTimeout(()=>{
+    selectLoc('Coimbatore, Tamil Nadu',11.0168,76.9558);
+    document.getElementById('gpsIcon').textContent='📡';
+    document.getElementById('gpsIcon').style.animation='';
+  },1500);
+}
+function selectLoc(name,lat,lng) {
+  state.selectedLoc={name,lat,lng};
+  document.querySelectorAll('.loc-preset').forEach(b=>b.classList.remove('sel'));
+  document.getElementById('mapPin').innerHTML=`
+    <div style="text-align:center;animation:fadeSlideUp .4s ease">
+      <div style="font-size:36px;filter:drop-shadow(0 0 12px #4ade80);margin-bottom:6px;animation:float 3s ease-in-out infinite">📍</div>
+      <div style="color:var(--green);font-weight:600;font-size:14px">${name}</div>
+      <div style="color:var(--muted);font-size:11px">${lat.toFixed(4)}°N, ${lng.toFixed(4)}°E</div>
+    </div>`;
+  document.querySelectorAll('.loc-preset').forEach(b=>{if(b.textContent.includes(name.split(',')[0]))b.classList.add('sel');});
+  showToast('📍 Location set: '+name);
+}
+function updateSummary() {
+  const rows=[['📍',state.selectedLoc?.name||'Not set'],['📐',(document.getElementById('farmSize')?.value||'?')+' ha'],['🌱',document.getElementById('soilType')?.value||'Not set'],['💧',document.getElementById('waterSource')?.value||'Not set'],['💰','₹'+(document.getElementById('budget')?.value||'?')],['🌾','Prev: '+(document.getElementById('prevCrop')?.value||'None')]];
+  document.getElementById('summaryGrid').innerHTML=rows.map(([i,v])=>`<div style="display:flex;align-items:center;gap:5px;animation:slideRight .3s ease both"><span>${i}</span><span>${v}</span></div>`).join('');
+}
+function submitField() {
+  state.fieldData={location:state.selectedLoc,farmSize:document.getElementById('farmSize')?.value,soilType:document.getElementById('soilType')?.value,waterSource:document.getElementById('waterSource')?.value};
+  state.cropLoaded=false;
+  goTo('crops');
+}
+
+// ════════════════════════════════════════════════════════
+//  CROP RECOMMENDATIONS
+// ════════════════════════════════════════════════════════
+const CROP_DATA=[
+  {rank:1,crop:'Paddy (IR-64)',emoji:'🌾',score:94,yield:'78–85',profit:'₹92,400',water:'1200mm',duration:'120 days',risk:'Low',riskColor:'#4ade80',sus:88,
+   reasons:['Optimal for loamy soil with pH 6.2–6.8','Matches current monsoon weather pattern','High market demand in Tamil Nadu','Good rotation after groundnut'],
+   tip:'Use SRI method for 20% water savings. Plant in June for best yield.',pest:'Monitor for Brown Planthopper post-August'},
+  {rank:2,crop:'Blackgram',emoji:'🫘',score:87,yield:'12–15',profit:'₹68,200',water:'450mm',duration:'70 days',risk:'Low',riskColor:'#4ade80',sus:92,
+   reasons:['Nitrogen-fixing crop improves soil health','Short duration — 2 crops possible per year','High market price ₹65–70/kg','Drought tolerant'],
+   tip:'Apply Rhizobium culture before sowing.',pest:'Watch for Yellow Mosaic Virus via whitefly'},
+  {rank:3,crop:'Maize (Hybrid)',emoji:'🌽',score:79,yield:'55–65',profit:'₹54,800',water:'700mm',duration:'95 days',risk:'Medium',riskColor:'#fbbf24',sus:74,
+   reasons:['Growing poultry feed demand in region','Good for mechanized harvesting','Moderate water requirement','Strong buyer network in Coimbatore'],
+   tip:'Use drip irrigation for 30% water reduction.',pest:'Fall Armyworm risk in August–September'},
+];
+
+function initCrops() {
+  if(state.cropLoaded) return;
+  document.getElementById('cropLoader').style.display='flex';
+  document.getElementById('cropResults').style.display='none';
+  const steps={en:['Analyzing soil conditions...','Fetching weather forecast...','Checking crop rotation...','Querying market prices...','Running AI model...','Generating recommendations...'],
+    ta:['மண் நிலைமைகளை பகுப்பாய்வு செய்கிறது...','வானிலை கணிப்பை பெறுகிறது...','பயிர் சுழற்சியை சரிபார்க்கிறது...','சந்தை விலைகளை கேட்கிறது...','AI மாதிரியை இயக்குகிறது...','பரிந்துரைகளை உருவாக்குகிறது...'],
+    hi:['मिट्टी की स्थिति का विश्लेषण...','मौसम पूर्वानुमान प्राप्त...','फसल चक्र जांच...','बाजार मूल्य पूछताछ...','AI मॉडल चल रहा है...','सिफारिशें तैयार...']};
+  const s=steps[currentLang]||steps.en;
+  let i=0, prog=0;
+  const bar=document.getElementById('loaderBar'), stepEl=document.getElementById('loaderStep');
+  const iv=setInterval(()=>{
+    stepEl.textContent=s[Math.min(i,s.length-1)]; prog=Math.min(prog+17,100);
+    bar.style.width=prog+'%'; i++;
+    if(i>=s.length){clearInterval(iv);setTimeout(showCropResults,400);}
+  },500);
+}
+
+function showCropResults() {
+  document.getElementById('cropLoader').style.display='none';
+  document.getElementById('cropResults').style.display='block';
+  state.cropLoaded=true;
+  const wrap=document.getElementById('cropCardsWrap');
+  wrap.innerHTML=CROP_DATA.map((c,idx)=>buildCropCard(c,idx===0,idx)).join('');
+  setTimeout(()=>{ document.querySelectorAll('[data-animate-width]').forEach(el=>{ el.style.width=el.dataset.animateWidth+'%'; }); },300);
+}
+
+function buildCropCard(c,isTop,idx) {
+  const circ=2*Math.PI*24, dash=(c.score/100)*circ;
+  return `<div class="crop-card ${isTop?'top':''}" style="animation-delay:${idx*.15}s">
+    ${isTop?`<div class="crop-top-badge">🏆 TOP RECOMMENDATION</div>`:''}
+    <div style="padding:18px">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;gap:12px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div style="font-size:36px;transition:transform .3s" onmouseenter="this.style.transform='scale(1.2) rotate(-10deg)'" onmouseleave="this.style.transform=''">${c.emoji}</div>
+          <div><div style="font-size:17px;font-weight:700">${c.crop}</div><div style="font-size:11px;color:var(--muted)">Rank #${c.rank} · ${c.duration}</div></div>
+        </div>
+        <svg class="score-ring" width="58" height="58">
+          <circle cx="29" cy="29" r="24" fill="none" stroke="#1a2e1a" stroke-width="5"/>
+          <circle cx="29" cy="29" r="24" fill="none" stroke="${c.score>85?'#4ade80':c.score>70?'#fbbf24':'#f87171'}"
+            stroke-width="5" stroke-dasharray="0 ${circ}" stroke-linecap="round" transform="rotate(-90 29 29)"
+            style="transition:stroke-dasharray 1.5s cubic-bezier(.4,0,.2,1) .3s"
+            onload="setTimeout(()=>{this.setAttribute('stroke-dasharray','${dash} ${circ-dash}')},100)"/>
+          <text x="29" y="33" text-anchor="middle" fill="white" font-size="13" font-weight="bold" font-family="DM Sans,sans-serif">${c.score}</text>
+        </svg>
+      </div>
+      <div class="grid-4" style="margin-bottom:14px">
+        ${[['📦','Yield',`${c.yield} q/ha`,''],['💰','Profit',c.profit,''],['💧','Water',c.water,''],['⚠️','Risk',c.risk,c.riskColor]].map(([i,l,v,col])=>`
+        <div style="background:var(--bg);border-radius:12px;padding:10px;transition:transform .2s" onmouseenter="this.style.transform='translateY(-3px)'" onmouseleave="this.style.transform=''">
+          <div style="font-size:16px;margin-bottom:3px">${i}</div>
+          <div style="font-size:10px;color:var(--muted)">${l}</div>
+          <div style="font-size:12px;font-weight:600;margin-top:2px;${col?'color:'+col:''}">${v}</div>
+        </div>`).join('')}
+      </div>
+      <div style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:5px"><span>🌍 Sustainability</span><span style="color:var(--green)">${c.sus}/100</span></div>
+        <div class="prog-bar"><div class="prog-fill" style="width:0%;background:linear-gradient(to right,var(--green3),var(--green))" data-animate-width="${c.sus}"></div></div>
+      </div>
+      <details style="cursor:pointer">
+        <summary style="font-size:13px;color:var(--green2);padding:8px 0;border-top:1px solid var(--border);list-style:none;display:flex;justify-content:space-between;transition:color .2s">
+          <span>Why this crop? ${c.reasons.length} reasons ▼</span>
+        </summary>
+        <div style="padding-top:10px">
+          <div class="reasons-list">${c.reasons.map((r,i)=>`<div class="reason-item" style="animation-delay:${i*.07}s">${r}</div>`).join('')}</div>
+          <div class="tip-box" style="animation:fadeSlideUp .4s ease">💡 <strong>Tip:</strong> ${c.tip}</div>
+          <div class="pest-box" style="animation:fadeSlideUp .4s .1s ease both">🦟 <strong>Pest Alert:</strong> ${c.pest}</div>
+        </div>
+      </details>
+    </div>
+    <div style="padding:0 18px 18px;display:flex;gap:8px">
+      <button class="btn btn-outline btn-sm ripple-container" style="flex:1" onclick="addRipple(event,this);goTo('twin')">🔬 Simulate</button>
+      <button class="btn btn-outline btn-sm ripple-container" style="flex:1" onclick="addRipple(event,this);showToast('Plan saved! 📋')">📋 Save Plan</button>
+    </div>
+  </div>`;
+}
+function rerunCropAI(){state.cropLoaded=false;initCrops();}
+
+// Score rings animate
+setTimeout(()=>{
+  document.querySelectorAll('.score-ring circle:last-of-type').forEach(c=>{
+    const da=parseFloat(c.getAttribute('stroke-dasharray')||0), circ=2*Math.PI*24;
+    c.setAttribute('stroke-dasharray',`${da} ${circ-da}`);
+  });
+},500);
+
+// ════════════════════════════════════════════════════════
+//  DIGITAL TWIN
+// ════════════════════════════════════════════════════════
+const STAGES=[{day:0,stage:'Sowing',icon:'🌱'},{day:15,stage:'Germination',icon:'🌿'},{day:30,stage:'Vegetative',icon:'🌿'},{day:45,stage:'Tillering',icon:'🌾'},{day:60,stage:'Panicle',icon:'🌾'},{day:75,stage:'Flowering',icon:'🌸'},{day:90,stage:'Grain Fill',icon:'🌾'},{day:105,stage:'Maturity',icon:'🌾'},{day:120,stage:'Harvest',icon:'🏆'}];
+const IRR=[{phase:'Land Prep',days:'Day 0–5',water:'150mm',threshold:5},{phase:'Transplanting',days:'Day 5–15',water:'80mm',threshold:15},{phase:'Vegetative (3x/wk)',days:'Day 15–60',water:'400mm',threshold:60},{phase:'Reproductive (2x/wk)',days:'Day 60–90',water:'350mm',threshold:90},{phase:'Maturity (1x/wk)',days:'Day 90–115',water:'220mm',threshold:115}];
+
+function initTwin() {
+  buildPlantRow(); buildStageLine(); buildIrrSched(); updateTwin();
+}
+function buildPlantRow() {
+  document.getElementById('plantRow').innerHTML=Array.from({length:10}).map((_,i)=>
+    `<div class="field-plant" id="plant${i}"><div id="ptop${i}" style="font-size:0;transition:font-size .6s ease">🌱</div><div class="plant-stem" id="pstem${i}" style="height:0"></div></div>`
+  ).join('');
+}
+function buildStageLine() {
+  document.getElementById('stageLine').innerHTML=STAGES.map((s,i)=>`
+    <div class="stage-item" id="si${i}">
+      <div class="s-icon">${s.icon}</div><div class="stage-line"></div>
+      <div style="font-size:9px;color:var(--dimmed);text-align:center;max-width:40px;margin-top:2px">${s.stage}</div>
+    </div>`).join('');
+}
+function buildIrrSched() {
+  document.getElementById('irrSched').innerHTML=IRR.map(item=>`
+    <div class="irr-row" id="irr${item.threshold}" style="animation:slideRight .4s ease both">
+      <div style="display:flex;align-items:center;gap:10px">
+        <span id="irrIcon${item.threshold}" style="font-size:18px;transition:transform .3s">⏳</span>
+        <div><div style="font-weight:500">${item.phase}</div><div style="font-size:11px;opacity:.7">${item.days}</div></div>
+      </div>
+      <span style="font-weight:700">${item.water}</span>
+    </div>`).join('');
+}
+function updateTwin() {
+  const d=state.simDay, max=120, pct=d/max;
+  document.getElementById('dayCounter').textContent=`Day ${d} / ${max}`;
+  document.getElementById('skyIcon').textContent=pct>0.8?'🌙':pct>0.5?'⛅':'☀️';
+  // Stage label
+  const curStage=STAGES.reduce((acc,s)=>s.day<=d?s:acc,STAGES[0]);
+  document.getElementById('stageLabel').textContent=curStage.stage;
+
+  // Plants
+  Array.from({length:10}).forEach((_,i)=>{
+    const h=Math.max(0,pct*80); const delay=i*20;
+    const el=document.getElementById('pstem'+i), top=document.getElementById('ptop'+i);
+    if(el){el.style.height=h+'px';}
+    if(top){top.style.fontSize=Math.max(0,h*0.26)+'px'; top.textContent=pct>0.85?'🌾':pct>0.5?'🌿':'🌱';}
+  });
+
+  // Stage UI
+  STAGES.forEach((s,i)=>{
+    const el=document.getElementById('si'+i); if(!el) return;
+    if(s.day<=d&&(i===STAGES.length-1||STAGES[i+1].day>d)) el.className='stage-item current';
+    else if(s.day<=d) el.className='stage-item past';
+    else el.className='stage-item';
+  });
+
+  document.getElementById('simSlider').value=d;
+
+  // Metrics with smooth update
+  const yld=Math.round(pct*85), profit=Math.round(pct*92400), water=Math.round(pct*1200), health=Math.round(87+pct*13);
+  document.getElementById('tmYield').textContent=yld+' q/ha';
+  document.getElementById('tmProfit').textContent='₹'+profit.toLocaleString();
+  document.getElementById('tmWater').textContent=water+'mm';
+  document.getElementById('tmHealth').textContent=health+'%';
+  document.getElementById('yieldVal').textContent=yld+' q/ha';
+  document.getElementById('waterVal').textContent=water+'mm';
+
+  const wk=Math.max(1,Math.ceil(pct*12));
+  drawMiniLine('twinYieldChart',[0,0,5,12,24,38,52,65,72,78,82,85].slice(0,wk).concat([0]).filter((_,i)=>i<wk),'#4ade80');
+  drawMiniLine('twinWaterChart',[80,60,90,85,100,95,110,105,90,75,60,40].slice(0,wk),'#60a5fa');
+
+  // Irrigation
+  IRR.forEach(item=>{
+    const row=document.getElementById('irr'+item.threshold), ic=document.getElementById('irrIcon'+item.threshold);
+    if(!row) return;
+    if(d>item.threshold){row.className='irr-row done';if(ic){ic.textContent='✅';ic.style.transform='scale(1.2)';}}
+    else if(d>item.threshold-20){row.className='irr-row active';if(ic){ic.textContent='💧';ic.style.animation='float 1s ease-in-out infinite';}}
+    else{row.className='irr-row';if(ic){ic.textContent='⏳';ic.style.animation='';}}
+  });
+}
+function setSimDay(v){clearInterval(state.simTimer);state.simRunning=false;resetPlayBtn();state.simDay=parseInt(v);updateTwin();}
+function resetPlayBtn(){const b=document.getElementById('simPlayBtn');if(b){b.textContent='▶ Run Simulation';b.style.background='';b.style.boxShadow='';}}
+function toggleSim(){
+  state.simRunning=!state.simRunning;
+  const btn=document.getElementById('simPlayBtn');
+  if(state.simRunning){
+    if(state.simDay>=120)state.simDay=0;
+    btn.textContent='⏸ Pause'; btn.style.background='#7f1d1d'; btn.style.boxShadow='none';
+    state.simTimer=setInterval(()=>{state.simDay++;updateTwin();if(state.simDay>=120){clearInterval(state.simTimer);state.simRunning=false;resetPlayBtn();showToast('🏆 Harvest time! Ready to sell.');}},100/state.simSpeed);
+  } else {clearInterval(state.simTimer);resetPlayBtn();}
+}
+function resetSim(){clearInterval(state.simTimer);state.simRunning=false;state.simDay=0;resetPlayBtn();updateTwin();}
+function setSpeed(s,btn){state.simSpeed=s;document.querySelectorAll('.speed-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');if(state.simRunning){clearInterval(state.simTimer);toggleSim();}}
+
+// ════════════════════════════════════════════════════════
+//  DISEASE DETECTION
+// ════════════════════════════════════════════════════════
+const DISEASES={
+  blast:{name:'Rice Blast',pathogen:'Magnaporthe oryzae (Fungal)',sev:'High',sevColor:'#f87171',emoji:'🍂',conf:91,
+    symptoms:['Diamond-shaped gray lesions on leaves','White/gray lesions on neck','Rotted panicles','Reduced grain filling'],
+    treatments:[{type:'Fungicide',detail:'Tricyclazole 75% WP @ 0.6g/L water',urgent:true},{type:'Bio-control',detail:'Pseudomonas fluorescens @ 5g/L',urgent:false},{type:'Cultural',detail:'Avoid excess nitrogen fertilization',urgent:false}],
+    prevention:'Maintain proper plant spacing. Apply silica fertilizers. Use resistant varieties.',loss:'30–40% yield loss if untreated'},
+  blight:{name:'Bacterial Leaf Blight',pathogen:'Xanthomonas oryzae (Bacterial)',sev:'Medium',sevColor:'#fbbf24',emoji:'🟡',conf:84,
+    symptoms:['Yellow to straw-colored leaf margins','Wavy lesion edges','Bacterial ooze when cut','Wilting of young leaves'],
+    treatments:[{type:'Copper spray',detail:'Copper Oxychloride 50% WP @ 3g/L',urgent:true},{type:'Potassium',detail:'Apply K @ 60kg/ha to boost immunity',urgent:false}],
+    prevention:'Use certified disease-free seeds. Avoid flood irrigation from infected fields.',loss:'10–30% yield loss if untreated'},
+  nutrient:{name:'Nitrogen Deficiency',pathogen:'Nutrient Deficiency (Abiotic)',sev:'Low',sevColor:'#4ade80',emoji:'🟢',conf:88,
+    symptoms:['Yellowing of older (lower) leaves first','Pale green to yellow uniform color','Stunted growth','Reduced tillering'],
+    treatments:[{type:'Fertilizer',detail:'Apply Urea @ 30kg/ha immediately',urgent:true},{type:'Foliar spray',detail:'Spray 2% Urea solution on leaves',urgent:false}],
+    prevention:'Follow split nitrogen application (3 doses). Monitor every 15 days.',loss:'10–20% yield reduction'},
+};
+function handleFileUpload(input){if(input.files[0])startDiseaseAnalysis();}
+function handleDrop(e){e.preventDefault();document.getElementById('uploadZone').classList.remove('drag');if(e.dataTransfer.files[0])startDiseaseAnalysis();}
+function runDiseaseDemo(key){startDiseaseAnalysis(key);}
+function startDiseaseAnalysis(key){
+  document.getElementById('diseaseUpload').style.display='none';
+  document.getElementById('diseaseAnalyzing').style.display='block';
+  document.getElementById('diseaseResult').style.display='none';
+  document.getElementById('diseaseResult').innerHTML='';
+  setTimeout(()=>{
+    const keys=Object.keys(DISEASES);
+    const d=DISEASES[key||keys[Math.floor(Math.random()*keys.length)]];
+    document.getElementById('diseaseAnalyzing').style.display='none';
+    showDiseaseResult(d);
+  },2400);
+}
+function showDiseaseResult(d){
+  const circ=2*Math.PI*28,dash=(d.conf/100)*circ;
+  const el=document.getElementById('diseaseResult');
+  el.style.display='block';
+  el.innerHTML=`
+  <div style="background:var(--bg2);border:1px solid ${d.sevColor}33;border-radius:18px;overflow:hidden;margin-bottom:14px;animation:cardFlip .5s ease">
+    <div style="padding:18px;border-bottom:1px solid var(--border)">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+            <span style="font-size:22px;animation:floatSlow 4s ease-in-out infinite">${d.emoji}</span>
+            <span class="badge" style="color:${d.sevColor};border-color:${d.sevColor}44;background:${d.sevColor}11">${d.sev} Severity</span>
+          </div>
+          <div style="font-size:17px;font-weight:700">${d.name}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:3px">AI Confidence: <span style="color:var(--green);font-weight:600;animation:glow 3s infinite">${d.conf}%</span></div>
+        </div>
+        <svg width="70" height="70" style="flex-shrink:0">
+          <circle cx="35" cy="35" r="28" fill="none" stroke="#1a2e1a" stroke-width="6"/>
+          <circle cx="35" cy="35" r="28" fill="none" stroke="${d.sevColor}" stroke-width="6"
+            stroke-dasharray="${dash} ${circ-dash}" stroke-linecap="round" transform="rotate(-90 35 35)"
+            style="filter:drop-shadow(0 0 4px ${d.sevColor});transition:stroke-dasharray 1.5s ease"/>
+          <text x="35" y="39" text-anchor="middle" fill="white" font-size="14" font-weight="bold">${d.conf}%</text>
+        </svg>
+      </div>
+      <div style="margin-top:12px;padding:10px 14px;border-radius:10px;font-size:12px;background:${d.sevColor}11;border:1px solid ${d.sevColor}33;color:${d.sevColor}">⚠️ ${d.loss}</div>
+    </div>
+    <div style="display:flex;border-bottom:1px solid var(--border)" id="disTabRow">
+      <button class="disease-tab active" onclick="disTab('diag',this)">Diagnosis</button>
+      <button class="disease-tab" onclick="disTab('treat',this)">Treatment</button>
+      <button class="disease-tab" onclick="disTab('prev',this)">Prevention</button>
+    </div>
+    <div style="padding:18px" id="disTabContent">
+      <div id="diag" style="animation:fadeSlideUp .4s ease">
+        <p style="font-size:13px;color:var(--muted);margin-bottom:14px">${d.pathogen}</p>
+        <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px">Symptoms Detected</div>
+        ${d.symptoms.map((s,i)=>`<div style="display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--green2);margin-bottom:8px;animation:slideRight .3s ${i*.08}s ease both"><span style="color:var(--green);flex-shrink:0;margin-top:2px">✓</span>${s}</div>`).join('')}
+      </div>
+      <div id="treat" style="display:none">${d.treatments.map((t,i)=>`
+        <div class="treat-item ${t.urgent?'urgent':''}" style="margin-bottom:8px;animation:slideRight .3s ${i*.1}s ease both">
+          <div style="display:flex;gap:8px;margin-bottom:4px;flex-wrap:wrap">
+            ${t.urgent?`<span style="background:#7f1d1d;color:var(--red);border-radius:6px;padding:2px 8px;font-size:10px;font-weight:700">URGENT</span>`:''}
+            <span style="font-size:11px;color:var(--muted);text-transform:uppercase;font-weight:600">${t.type}</span>
+          </div>
+          <div style="font-size:13px">${t.detail}</div>
+        </div>`).join('')}
+      </div>
+      <div id="prev" style="display:none;animation:fadeSlideUp .4s ease">
+        <p style="font-size:13px;color:var(--muted);line-height:1.7">${d.prevention}</p>
+        <div style="margin-top:12px;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:14px">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:6px">📅 Preventive Schedule</div>
+          <div style="font-size:13px;color:var(--green2)">Apply preventive fungicide at 30, 60 & 75 days after transplanting.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <button class="btn btn-outline ripple-container" style="width:100%" onclick="addRipple(event,this);resetDisease()">📷 Scan Another Leaf</button>`;
+}
+function disTab(tab,btn){
+  ['diag','treat','prev'].forEach(t=>{const el=document.getElementById(t);if(el){el.style.display=t===tab?'block':'none';if(t===tab)el.style.animation='fadeSlideUp .4s ease';}});
+  document.querySelectorAll('.disease-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+function resetDisease(){document.getElementById('diseaseUpload').style.display='block';document.getElementById('diseaseAnalyzing').style.display='none';document.getElementById('diseaseResult').style.display='none';}
+function voiceQuery(lang){
+  const res=document.getElementById('voiceResult'); res.style.display='block';
+  res.style.color='var(--muted)'; res.innerHTML='<span style="animation:blink .7s step-end infinite">🎤 Listening...</span>';
+  setTimeout(()=>{
+    const answers={ta:'நெல் அடுத்த சீஸனில் சிறந்தது. மண் ஈரத்தன்மை நல்லது, மழை கணிப்பு 820mm.',hi:'धान अगले सीज़न के लिए सबसे उपयुक्त है। मिट्टी की नमी अच्छी है।'};
+    res.style.color='var(--green2)';
+    res.textContent='🤖 '+answers[lang];
+    res.style.animation='fadeSlideUp .4s ease';
+  },2000);
+}
+
+// ════════════════════════════════════════════════════════
+//  MARKET INSIGHTS
+// ════════════════════════════════════════════════════════
+const MARKET={
+  Paddy:{curr:178,pred3:195,trend:'up',chg:9.6,lo52:142,hi52:210,demand:'High',risk:'Low',sell:'March – April 2026',
+    hist:[142,148,155,162,158,165,170,162,155,165,172,178],pred:[178,185,192,195],
+    mandis:[{name:'Coimbatore APMC',dist:'12km',price:178,vol:'2,400 q/day'},{name:'Pollachi Market',dist:'28km',price:182,vol:'1,800 q/day'},{name:'Salem APMC',dist:'82km',price:175,vol:'3,200 q/day'}],
+    insights:['Export demand up 18% from Bangladesh and Sri Lanka','MSP increased to ₹2,183/quintal for Kharif 2026','Mill procurement active — direct buyer opportunity','Cold storage available — hold 4–6 weeks possible']},
+  Maize:{curr:165,pred3:155,trend:'down',chg:-6.1,lo52:140,hi52:190,demand:'Medium',risk:'High',sell:'Sell Now (Jan–Feb)',
+    hist:[155,158,162,168,175,182,190,185,178,170,165,165],pred:[165,160,157,155],
+    mandis:[{name:'Coimbatore APMC',dist:'12km',price:165,vol:'1,200 q/day'},{name:'Erode APMC',dist:'55km',price:170,vol:'800 q/day'}],
+    insights:['Poultry feed demand stable but imports expected Q2','Ethanol blending may create new demand','Sell within 30 days before kharif arrivals']},
+  Groundnut:{curr:6800,pred3:7200,trend:'up',chg:5.8,lo52:5900,hi52:7400,demand:'High',risk:'Low',sell:'April – May 2026',
+    hist:[5900,6000,6100,6200,6350,6500,6600,6750,6700,6800,6800,6800],pred:[6800,6900,7050,7200],
+    mandis:[{name:'Coimbatore APMC',dist:'12km',price:6800,vol:'500 q/day'},{name:'Pollachi Market',dist:'28km',price:6900,vol:'400 q/day'}],
+    insights:['Edible oil import duty up — domestic demand rising','Export to Middle East markets strong','Process into groundnut oil for 25% premium']},
+  Tomato:{curr:1200,pred3:800,trend:'down',chg:-33,lo52:400,hi52:2800,demand:'Medium',risk:'High',sell:'Sell Immediately',
+    hist:[400,600,1800,2800,2200,1800,1200,900,700,800,1100,1200],pred:[1200,1000,900,800],
+    mandis:[{name:'Coimbatore APMC',dist:'12km',price:1200,vol:'800 q/day'},{name:'Hosur Market',dist:'90km',price:1400,vol:'1,200 q/day'}],
+    insights:['Winter crop arrivals will push prices down','Cold chain storage can preserve 2–3 weeks','Direct restaurant contracts recommended']},
+};
+function initMarket(){
+  const row=document.getElementById('cropTabsRow');
+  row.innerHTML=Object.keys(MARKET).map(c=>`<button class="crop-tab ${c===state.selectedMarketCrop?'active':''}" onclick="selectMarketCrop('${c}')">${c}</button>`).join('');
+  renderMarket();
+}
+function selectMarketCrop(c){state.selectedMarketCrop=c;document.querySelectorAll('.crop-tab').forEach(b=>b.classList.toggle('active',b.textContent===c));renderMarket();}
+function renderMarket(){
+  const d=MARKET[state.selectedMarketCrop], color=d.trend==='up'?'#4ade80':'#f87171';
+  document.getElementById('mktCropLabel').textContent=state.selectedMarketCrop.toUpperCase()+' · MSP Market Price';
+  document.getElementById('mktCurrentPrice').textContent='₹'+d.curr.toLocaleString();
+  document.getElementById('mktTrendBox').innerHTML=`
+    <div style="font-size:28px;font-weight:700;color:${color};animation:glow 3s ease-in-out infinite">${d.chg>0?'+':''}${d.chg}%</div>
+    <div style="font-size:12px;color:var(--muted)">vs last month</div>
+    <div style="font-size:24px;margin-top:4px;animation:float 3s ease-in-out infinite">${d.trend==='up'?'📈':'📉'}</div>`;
+  setTimeout(()=>drawMarketChart('marketChart',d.hist,d.pred,color),100);
+  document.getElementById('mkt52Low').textContent='₹'+d.lo52.toLocaleString();
+  document.getElementById('mkt52High').textContent='₹'+d.hi52.toLocaleString();
+  setTimeout(()=>{document.getElementById('mkt52Needle').style.left=((d.curr-d.lo52)/(d.hi52-d.lo52)*100)+'%';},200);
+  document.getElementById('mktPred3m').textContent='₹'+d.pred3.toLocaleString();
+  document.getElementById('mktPred3m').style.color=d.trend==='up'?'#4ade80':'#f87171';
+  document.getElementById('mktDemand').textContent=d.demand;
+  document.getElementById('mktDemand').style.color=d.demand==='High'?'#4ade80':d.demand==='Medium'?'#fbbf24':'#f87171';
+  document.getElementById('mktRisk').textContent=d.risk;
+  document.getElementById('mktRisk').style.color=d.risk==='Low'?'#4ade80':d.risk==='Medium'?'#fbbf24':'#f87171';
+  const alertUp=d.trend==='up';
+  document.getElementById('mktSellAlert').innerHTML=`<div style="font-size:28px;animation:float 3s ease-in-out infinite">${alertUp?'💡':'⚡'}</div><div><div style="font-weight:600;font-size:14px">Best Time to Sell</div><div style="font-size:13px;color:${alertUp?'var(--green)':'var(--red)'}">${d.sell}</div></div>`;
+  document.getElementById('mktSellAlert').style.background=alertUp?'rgba(13,46,13,.6)':'rgba(31,13,13,.6)';
+  document.getElementById('mktSellAlert').style.borderColor=alertUp?'#166534':'#991b1b';
+  document.getElementById('mandiList').innerHTML=d.mandis.map((m,i)=>`
+    <div class="mandi-row" style="animation:slideRight .4s ${i*.1}s ease both">
+      <div><div style="font-weight:500;font-size:14px">${m.name}</div><div style="font-size:12px;color:var(--muted)">${m.dist} · ${m.vol}</div></div>
+      <div style="text-align:right"><div style="color:var(--green);font-weight:700;font-size:15px;animation:glow 3s ease-in-out infinite">₹${m.price.toLocaleString()}</div><div style="font-size:11px;color:var(--dimmed)">/quintal</div></div>
+    </div>`).join('');
+  document.getElementById('mktInsights').innerHTML=d.insights.map((s,i)=>`
+    <div class="insight-item" style="animation-delay:${i*.1}s"><span style="color:var(--green);flex-shrink:0;font-size:16px">→</span>${s}</div>`).join('');
+}
+
+// ════════════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════════════
+window.addEventListener('resize',()=>{ if(state.page==='dashboard') initDashboard(); resizeCanvas(); });
+
+// Score ring animation after card renders
+document.addEventListener('click', e => {
+  if (e.target.closest('.crop-card')) {
+    setTimeout(() => {
+      e.target.closest('.crop-card')?.querySelectorAll('.score-ring circle:last-of-type').forEach(c => {
+        const da = parseFloat(c.style.strokeDasharray || c.getAttribute('stroke-dasharray') || 0);
+        c.style.strokeDasharray = da > 0 ? da : (parseFloat(c.closest('svg')?.dataset?.score||80)/100*2*Math.PI*24)+' 999';
+      });
+    }, 100);
+  }
+});
+</script>
+</body>
+</html>
